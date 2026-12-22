@@ -389,7 +389,7 @@ function RiddleSession({ mode }: { mode: GameMode }) {
           </div>
 
           <div className="mt-8 grid grid-cols-[auto_minmax(0,1fr)] items-end gap-4 md:mt-10">
-            <ChuTeuMascot className="w-20 md:w-28" message={null} cheer={right} />
+            <ChuTeuMascot className="w-22 md:w-31" message={null} cheer={right} />
             <div className="min-w-0">
               <p
                 key={talk}

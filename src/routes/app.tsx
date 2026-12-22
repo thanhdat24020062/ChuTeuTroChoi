@@ -423,10 +423,10 @@ function Conversation({ userId }: { userId: string | null }) {
                 </div>
               </div>
 
-              <div className="relative mx-auto hidden w-32 pt-14 md:block md:w-44 md:pt-20">
-                <Dinh className="pointer-events-none absolute bottom-0 left-1/2 w-48 max-w-none -translate-x-1/2 md:w-64" />
+              <div className="relative mx-auto hidden w-44 pt-24 md:block">
+                <Dinh className="pointer-events-none absolute bottom-0 left-1/2 w-72 max-w-none -translate-x-1/2" />
                 <ChuTeuMascot
-                  className="relative z-10 mx-auto w-28 md:w-36"
+                  className="relative z-10 mx-auto w-40"
                   message="Em cứ hỏi, chú kể thật dễ hiểu nhé!"
                 />
               </div>

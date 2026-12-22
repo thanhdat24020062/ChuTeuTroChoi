@@ -177,7 +177,7 @@ function SuggestPage() {
     });
   return (
     <main className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-6 md:py-8">
-      <section className="paper-card relative isolate flex min-h-44 items-center overflow-hidden bg-ho/20 px-5 py-6 sm:px-10 sm:py-8">
+      <section className="paper-card relative isolate flex min-h-44 items-center overflow-hidden bg-ho/20 px-5 py-6 sm:min-h-62 sm:px-10 sm:py-8">
         <Cloud className="absolute right-[24%] top-2 -z-10 w-24 animate-cloud opacity-65" />
         <Kite className="absolute right-[4%] top-1 -z-10 hidden w-14 origin-top animate-kite sm:block" />
         <Festoon className="absolute left-[36%] -top-1 -z-10 hidden w-[25%] lg:block" />
@@ -191,10 +191,10 @@ function SuggestPage() {
             Chọn điều bạn muốn, chú Tễu tìm trò phù hợp ngay. Bỏ trống mục nào cũng được!
           </p>
         </div>
-        <div className="absolute -right-3 bottom-1 w-[37%] max-w-80 sm:right-[5%]">
+        <div className="absolute -right-3 bottom-1 w-[40%] max-w-88 sm:right-[3%]">
           <Dinh className="absolute bottom-1 w-full" />
           <ChuTeuMascot
-            className="mx-auto w-[65%] max-w-32"
+            className="mx-auto w-[65%] max-w-36"
             message={null}
             cheer={selected.length}
           />

@@ -142,6 +142,7 @@
   --jade-soft: oklch(0.9 0.04 205);
   --board: oklch(0.72 0.085 64);
   --stone: oklch(0.4 0.03 60);
+  --teu-skin: oklch(0.91 0.076 76);
 
   --chart-1: var(--son);
   --chart-2: var(--jade);
@@ -296,6 +297,161 @@
   }
 }
 
+/* Follow the chin on the 720 × 960 puppet. The hand stays on its own layer. */
+.teu-head {
+  transform-origin: 47% 43.8%;
+  transform: scale(1.25);
+  clip-path: polygon(
+    0 0,
+    78% 0,
+    78% 39%,
+    65% 39%,
+    60% 41.1%,
+    55% 42.7%,
+    51% 43.6%,
+    47% 44%,
+    40% 43.9%,
+    36% 43.4%,
+    32% 42%,
+    0 42%
+  );
+}
+.teu-lid {
+  opacity: 0;
+}
+.teu-medallion {
+  transform-origin: 360px 482px;
+}
+.teu-sparkles {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .teu-lid {
+    animation: teu-blink 8s linear infinite;
+  }
+  .teu-medallion {
+    animation: teu-swing 3.6s ease-in-out infinite;
+  }
+  .teu-sparkles {
+    animation: teu-twinkle 1.15s ease-out both;
+    transform-origin: 50% 18%;
+  }
+  [data-gesture="wink"] .teu-wink {
+    animation: teu-close 0.95s ease both;
+  }
+  [data-gesture="wink"] .teu-head {
+    animation: teu-tilt 1s ease-in-out;
+  }
+  [data-gesture="bow"] .teu-head {
+    animation: teu-nod 1.3s ease-in-out;
+  }
+  [data-gesture="bow"] .teu-lid {
+    animation: teu-close 1.3s ease both;
+  }
+  [data-gesture="look"] .teu-head {
+    animation: teu-peek 1.55s ease-in-out;
+  }
+  [data-gesture="hop"] .animate-teu-wave,
+  [data-gesture="wink"] .animate-teu-wave {
+    animation-duration: 0.44s;
+  }
+  [data-gesture="hop"] .teu-medallion {
+    animation: teu-swing 0.45s ease-in-out 3;
+  }
+}
+@keyframes teu-blink {
+  0%,
+  42%,
+  45%,
+  89%,
+  92%,
+  94%,
+  97%,
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 100%);
+  }
+  43%,
+  44%,
+  90%,
+  91%,
+  95%,
+  96% {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+@keyframes teu-close {
+  0%,
+  15%,
+  75%,
+  100% {
+    opacity: 0;
+    clip-path: inset(0 0 100%);
+  }
+  25%,
+  63% {
+    opacity: 1;
+    clip-path: inset(0);
+  }
+}
+@keyframes teu-tilt {
+  30%,
+  62% {
+    rotate: 9deg;
+  }
+  83% {
+    rotate: -2deg;
+  }
+}
+@keyframes teu-nod {
+  38%,
+  57% {
+    translate: 0 2%;
+    scale: 1 0.84;
+  }
+  80% {
+    scale: 1 1.02;
+  }
+}
+@keyframes teu-peek {
+  24%,
+  38% {
+    rotate: -8deg;
+    translate: -2% 0;
+  }
+  63%,
+  77% {
+    rotate: 6deg;
+    translate: 2% 0;
+  }
+}
+@keyframes teu-swing {
+  0%,
+  100% {
+    rotate: 4deg;
+  }
+  50% {
+    rotate: -4deg;
+  }
+}
+@keyframes teu-twinkle {
+  0%,
+  12% {
+    opacity: 0;
+    scale: 0.75;
+  }
+  33%,
+  66% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.12;
+    translate: 0 -5%;
+  }
+}
 @keyframes teu-bob {
   0%,
   100% {

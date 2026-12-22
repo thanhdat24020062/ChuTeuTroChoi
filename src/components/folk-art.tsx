@@ -16,6 +16,136 @@ const INK = {
 } as const;
 const THIN = { ...INK, strokeWidth: 1.6, fill: "none" } as const;
 
+/** Overlay coordinates follow the original 720 × 960 water puppet artwork. */
+export function TeuCostume() {
+  const gold = useId();
+  const chain = "M289 375 Q289 473 360 488 Q429 473 425 365";
+  const buttons = [
+    [266, 507],
+    [243, 591],
+    [218, 674],
+    [465, 507],
+    [491, 591],
+    [518, 674],
+  ] as const;
+  return (
+    <svg aria-hidden className="absolute inset-0 size-full" viewBox="0 0 720 960">
+      <defs>
+        <linearGradient id={gold} x1="0" y1="0" x2="0.55" y2="1">
+          <stop stopColor="var(--card)" />
+          <stop offset=".33" stopColor="var(--nghe)" />
+          <stop offset=".58" stopColor="var(--ember-soft)" />
+          <stop offset=".85" stopColor="var(--nghe)" />
+          <stop offset="1" stopColor="var(--wood)" />
+        </linearGradient>
+      </defs>
+      {buttons.map(([x, y]) => (
+        <g key={x} transform={`translate(${x} ${y})`}>
+          <g transform={x < 360 ? undefined : "scale(-1 1)"}>
+            <path d="M0 0h29" {...INK} strokeWidth="12" />
+            <path d="M0 0h29" stroke="var(--nghe)" strokeWidth="6" />
+          </g>
+          <circle cy="4" r="17" fill="var(--ink)" opacity=".6" />
+          <circle r="16" fill={`url(#${gold})`} stroke="var(--ink)" strokeWidth="4" />
+          <circle r="6" fill="var(--wood)" />
+          <circle cx="-5" cy="-6" r="4" fill="var(--card)" />
+        </g>
+      ))}
+      <g fill="none" strokeLinecap="round">
+        <path d={chain} stroke="var(--ink)" strokeWidth="17" />
+        <path d={chain} stroke="var(--nghe)" strokeWidth="10" />
+        <path d={chain} stroke="var(--card)" strokeDasharray="3 13" strokeWidth="5" />
+      </g>
+      <g className="teu-medallion">
+        <ellipse
+          cx="360"
+          cy="497"
+          rx="12"
+          ry="19"
+          fill={`url(#${gold})`}
+          stroke="var(--ink)"
+          strokeWidth="5"
+        />
+        <circle cx="360" cy="564" r="62" fill="var(--wood-deep)" opacity=".45" />
+        <circle
+          cx="360"
+          cy="557"
+          r="62"
+          fill={`url(#${gold})`}
+          stroke="var(--ink)"
+          strokeWidth="6"
+        />
+        <circle
+          cx="360"
+          cy="557"
+          r="50"
+          fill="var(--jade)"
+          stroke="var(--wood-deep)"
+          strokeWidth="4"
+        />
+        <text
+          x="360"
+          y="581"
+          textAnchor="middle"
+          fontFamily="Arial, sans-serif"
+          fontSize="68"
+          fontWeight="900"
+          fill="var(--card)"
+        >
+          AI
+        </text>
+        <path d="M316 523Q326 509 347 503" {...THIN} stroke="var(--card)" strokeWidth="6" />
+      </g>
+    </svg>
+  );
+}
+
+export function TeuEyelids() {
+  const lid = useId();
+  return (
+    <svg aria-hidden className="absolute inset-0 size-full" viewBox="0 0 720 960">
+      <defs>
+        <radialGradient id={lid}>
+          <stop offset="0.78" stopColor="var(--teu-skin)" />
+          <stop offset="1" stopColor="var(--teu-skin)" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      {["translate(265 273) rotate(-6)", "translate(416 243) rotate(-14)"].map((transform, i) => (
+        <g key={transform} transform={transform}>
+          <g className={i === 0 ? "teu-lid" : "teu-lid teu-wink"}>
+            <ellipse rx="57" ry="34" fill={`url(#${lid})`} />
+            <path d="M-35 9Q0 -22 35 9" {...THIN} strokeWidth="9" />
+          </g>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+export function TeuSparkles() {
+  return (
+    <svg
+      aria-hidden
+      className="teu-sparkles absolute inset-0 size-full overflow-visible"
+      viewBox="0 0 720 960"
+    >
+      {["translate(625 131)", "translate(703 72) scale(.56)", "translate(79 166) scale(.74)"].map(
+        (transform) => (
+          <g key={transform} transform={transform}>
+            <path
+              d="M0 -53 Q6 -9 42 0 Q7 9 0 53 Q-7 9 -42 0 Q-6 -9 0 -53Z"
+              {...INK}
+              strokeWidth="6"
+              fill="var(--nghe)"
+            />
+            <path d="M0 -19L6 0L0 19L-6 0Z" fill="var(--card)" />
+          </g>
+        ),
+      )}
+    </svg>
+  );
+}
+
 const polar = (cx: number, cy: number, r: number, deg: number) => {
   const a = (deg * Math.PI) / 180;
   return `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
