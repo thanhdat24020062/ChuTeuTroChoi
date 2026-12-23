@@ -202,6 +202,30 @@ export function playMove(state: GameState, move: Move): { steps: Step[]; next: G
   return { steps, next: { board, scores, turn: nextPlayer, over: false } };
 }
 
+/** Worst reply minimizes the original player's lead, including refill costs and final settlements. */
+export function evaluateMoves(state: GameState) {
+  const me = state.turn;
+  const them = me === 0 ? 1 : 0;
+  const lead = (s: GameState) => s.scores[me] - s.scores[them];
+  return legalMoves(state).map((move) => {
+    const { next, steps } = playMove(state, move);
+    const replies = legalMoves(next)
+      .map((reply) => {
+        const after = playMove(next, reply).next;
+        return { move: reply, value: lead(after), gain: after.scores[them] - next.scores[them] };
+      })
+      .sort((a, b) => a.value - b.value || b.gain - a.gain);
+    return {
+      move,
+      value: replies[0]?.value ?? lead(next),
+      gain: next.scores[me] - state.scores[me],
+      captured: steps.filter((s) => s.kind === "capture").reduce((n, s) => n + s.amount, 0),
+      reply: replies[0],
+      maxReply: Math.max(0, ...replies.map((r) => r.gain)),
+    };
+  });
+}
+
 /** Random, highest immediate gain, or a one-reply lookahead. */
 export function chooseComputerMove(
   state: GameState,
@@ -210,24 +234,17 @@ export function chooseComputerMove(
 ): Move | null {
   const moves = legalMoves(state);
   if (level === "Dễ") return moves[Math.floor(random() * moves.length)] ?? null;
-  let best: Move[] = [];
-  let bestGain = -Infinity;
-  for (const move of moves) {
-    const { next } = playMove(state, move);
-    let gain = next.scores[state.turn] - state.scores[state.turn];
-    if (level === "Khó") {
-      // Compare the lead after the opponent's strongest reply.
-      const lead = (s: GameState) => s.scores[state.turn] - s.scores[state.turn === 0 ? 1 : 0];
-      gain = next.over
-        ? lead(next)
-        : Math.min(...legalMoves(next).map((reply) => lead(playMove(next, reply).next)));
-    }
-    if (gain > bestGain) {
-      bestGain = gain;
-      best = [move];
-    } else if (gain === bestGain) {
-      best.push(move);
-    }
-  }
+  const options =
+    level === "Khó"
+      ? evaluateMoves(state)
+      : moves.map((move) => {
+          const gain = playMove(state, move).next.scores[state.turn] - state.scores[state.turn];
+          return { move, value: gain, gain };
+        });
+  const top = Math.max(...options.map((o) => o.value));
+  const tied = options.filter((o) => o.value === top);
+  // If the worst-case lead is the same, take the larger immediate score.
+  const gain = Math.max(...tied.map((o) => o.gain));
+  const best = tied.filter((o) => o.gain === gain).map((o) => o.move);
   return best[Math.floor(random() * best.length)] ?? null;
 }

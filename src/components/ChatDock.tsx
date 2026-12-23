@@ -140,6 +140,10 @@ export function ChatDock() {
     setOpen(true);
   }
   useEffect(() => {
+    window.addEventListener("teu:open-chat", show);
+    return () => window.removeEventListener("teu:open-chat", show);
+  }, []);
+  useEffect(() => {
     setOpen(false);
     if (full) {
       setStarted(true);
@@ -163,7 +167,20 @@ export function ChatDock() {
     viewport?.addEventListener("resize", sync);
     viewport?.addEventListener("scroll", sync);
     panel.current?.focus({ preventScroll: true });
+    function onEscape(e: globalThis.KeyboardEvent) {
+      // A prompt button can disappear or become disabled while the reply streams.
+      if (
+        e.key === "Escape" &&
+        e.target === document.body &&
+        !e.isComposing &&
+        !e.defaultPrevented &&
+        !document.querySelector('[aria-modal="true"]')
+      )
+        close();
+    }
+    document.addEventListener("keydown", onEscape);
     return () => {
+      document.removeEventListener("keydown", onEscape);
       viewport?.removeEventListener("resize", sync);
       viewport?.removeEventListener("scroll", sync);
       container?.removeAttribute("style");

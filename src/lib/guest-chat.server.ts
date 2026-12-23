@@ -1,3 +1,4 @@
+import { boardRequest } from "./board-coach";
 import { z } from "zod";
 import {
   FOLK_GAMES,
@@ -13,6 +14,7 @@ export const guestRequest = z
   .object({
     guest: z.literal(true),
     gameId: z.string().max(64).optional(),
+    board: boardRequest.optional(),
     message: z.string().trim().min(1).max(800),
     history: z
       .array(

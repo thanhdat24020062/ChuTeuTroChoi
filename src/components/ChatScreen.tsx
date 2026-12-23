@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { CurrentBoard } from "@/hooks/use-live-board";
 import type { HTMLAttributes } from "react";
 import { Maximize2, Minimize2, Minus, GripVertical, Sparkles } from "lucide-react";
 import { FOLK_GAMES, type FolkGame } from "@/lib/folk-games";
@@ -80,6 +82,9 @@ export default function ChatScreen({ dock }: { dock: Dock | undefined }) {
 function Conversation({ userId, dock }: { userId: string | null; dock: Dock | undefined }) {
   const game = dock?.game;
   const gameId = game?.id;
+  const live = useContext(CurrentBoard);
+  const board = live && live.id === gameId ? live : null;
+  const compact = !!dock;
   const hidden = dock && !dock.visible;
   const guest = !userId;
   const [temporary, setTemporary] = useState<ChatMessage[]>([]);
@@ -114,9 +119,15 @@ function Conversation({ userId, dock }: { userId: string | null; dock: Dock | un
   useEffect(() => {
     const node = scrollRef.current;
     if (node) {
-      node.scrollTop = messages.length || streaming || busy ? node.scrollHeight : 0;
+      const latest = node.querySelector<HTMLElement>('[role="log"] > :last-child');
+      node.scrollTop =
+        compact && !busy && latest
+          ? latest.offsetTop - 12
+          : messages.length || streaming || busy
+            ? node.scrollHeight
+            : 0;
     }
-  }, [messages.length, streaming, busy, hidden, dock?.expanded]);
+  }, [messages.length, streaming, busy, hidden, dock?.expanded, compact]);
 
   const openConversation = useCallback((id: string) => {
     setActiveId(id);
@@ -161,7 +172,7 @@ function Conversation({ userId, dock }: { userId: string | null; dock: Dock | un
       }
 
       setBusy(true);
-      setDraft("");
+      if (!prompt) setDraft("");
       setStreaming("");
 
       let conversationId = activeId;
@@ -193,6 +204,15 @@ function Conversation({ userId, dock }: { userId: string | null; dock: Dock | un
             );
         };
         append("user", text);
+        const position = board
+          ? {
+              mode: board.mode,
+              moves: board.moves,
+              selected: board.selected,
+              animating: board.animating,
+              vertical: window.matchMedia("(max-width: 767px)").matches,
+            }
+          : undefined;
         const response = await fetch("/api/chat", {
           method: "POST",
           headers,
@@ -200,13 +220,14 @@ function Conversation({ userId, dock }: { userId: string | null; dock: Dock | un
             guest
               ? {
                   guest: true,
+                  board: position,
                   gameId,
                   message: text,
                   history: temporary
                     .slice(-8)
                     .map(({ role, content }) => ({ role, content: content.slice(0, 1500) })),
                 }
-              : { conversationId, message: text, gameId },
+              : { conversationId, message: text, gameId, board: position },
           ),
         });
         if (response.status === 429)
@@ -262,7 +283,7 @@ function Conversation({ userId, dock }: { userId: string | null; dock: Dock | un
         if (!guest) void queryClient.invalidateQueries({ queryKey: ["conversations", userId] });
       }
     },
-    [activeId, busy, draft, queryClient, guest, userId, temporary, gameId],
+    [activeId, busy, draft, queryClient, guest, userId, temporary, gameId, board],
   );
 
   if (hidden) return null;
@@ -270,7 +291,18 @@ function Conversation({ userId, dock }: { userId: string | null; dock: Dock | un
   const Wrapper = dock ? "section" : "main";
   const iconBtn =
     "press grid size-9 shrink-0 place-items-center rounded-full hover:bg-card/65 focus-visible:ring-2 focus-visible:ring-ink";
-  const questions = game ? ["Chơi thế nào?", "Tính điểm ra sao?"] : STARTERS.map((s) => s.text);
+  const prompts = board
+    ? [
+        ...(!board.over
+          ? ["Nên đi nước nào?", board.id === "o-an-quan" ? "Ăn nhiều nhất?" : "Phòng thủ thế nào?"]
+          : []),
+        ...(board.moves.length ? ["Nước vừa rồi của mình tốt không?"] : []),
+        ...(board.selected !== null ? ["Ô đang chọn thì sao?"] : []),
+        "Luật chơi",
+      ]
+    : null;
+  const questions =
+    prompts ?? (game ? ["Chơi thế nào?", "Tính điểm ra sao?"] : STARTERS.map((s) => s.text));
 
   return (
     <Wrapper
@@ -296,7 +328,10 @@ function Conversation({ userId, dock }: { userId: string | null; dock: Dock | un
             />
             <div className="ml-1 min-w-0">
               <h2 className="brand-wordmark text-lg leading-tight">Chú Tễu AI</h2>
-              <p className="truncate text-xs font-medium">{game?.name ?? "Hỏi đáp trò chơi"}</p>
+              <p className="truncate text-xs font-medium">
+                {game?.name ?? "Hỏi đáp trò chơi"}
+                {board ? " · " + board.moves.length + " nước" : ""}
+              </p>
             </div>
           </div>
           <button
@@ -550,6 +585,35 @@ function Conversation({ userId, dock }: { userId: string | null; dock: Dock | un
         )}
       </div>
 
+      {prompts && messages.length > 0 && (
+        <div className="flex shrink-0 flex-wrap gap-1 bg-card/70 px-2 py-1 overflow-y-auto max-h-28">
+          {board &&
+            !board.over &&
+            !board.animating &&
+            (board.mode === "two" || board.moves.length % 2 === 0) && (
+              <button
+                type="button"
+                className="press rounded-full bg-jade px-2 py-1.5 text-xs font-bold text-card"
+                onClick={() => {
+                  board.showHint();
+                  dock?.close();
+                }}
+              >
+                Chỉ nước tốt trên bàn
+              </button>
+            )}
+          {prompts.map((text) => (
+            <button
+              key={text}
+              disabled={busy}
+              className="press rounded-full border border-jade/40 bg-card px-2 py-1.5 text-xs font-semibold text-jade hover:bg-nghe/25 disabled:opacity-50"
+              onClick={() => void send(text)}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
       <form
         onSubmit={(event) => {
           event.preventDefault();

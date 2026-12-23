@@ -8,7 +8,8 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { CurrentBoard, UpdateBoard, type LiveBoard } from "@/hooks/use-live-board";
+import { useState, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -139,6 +140,7 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
+  const [board, updateBoard] = useState<LiveBoard | null>(null);
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
 
@@ -162,8 +164,12 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <SiteNav />
-      <Outlet />
-      <ChatDock />
+      <UpdateBoard.Provider value={updateBoard}>
+        <Outlet />
+      </UpdateBoard.Provider>
+      <CurrentBoard.Provider value={board}>
+        <ChatDock />
+      </CurrentBoard.Provider>
       <Toaster position="top-center" />
     </QueryClientProvider>
   );

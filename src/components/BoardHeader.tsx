@@ -44,11 +44,11 @@ export function BoardHeader({
             Kho<span className="hidden sm:inline"> trò chơi</span>
           </span>
         </Link>
-        <h1 className="wood-sign text-lg sm:text-2xl md:text-3xl">{title}</h1>
+        <h1 className="wood-sign text-lg sm:text-2xl md:text-2xl">{title}</h1>
       </div>
 
       <Button
-        className="md:hidden px-2"
+        className={id === "co-ganh" ? "px-2" : "md:hidden px-2"}
         aria-expanded={expanded}
         aria-controls="board-settings"
         variant="outline"
@@ -58,7 +58,11 @@ export function BoardHeader({
       </Button>
       <div
         id="board-settings"
-        className={(expanded ? "flex" : "hidden") + " md:flex flex-wrap items-center gap-2"}
+        className={
+          (expanded ? "flex" : "hidden") +
+          (id === "co-ganh" ? "" : " md:flex") +
+          " flex-wrap items-center gap-2"
+        }
       >
         <div
           role="group"

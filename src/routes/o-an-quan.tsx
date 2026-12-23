@@ -1,3 +1,4 @@
+import { useLiveBoard } from "@/hooks/use-live-board";
 import { useBoardSession } from "@/hooks/use-board-session";
 import { BoardTools } from "@/components/BoardTools";
 import * as rules from "@/lib/oanquan";
@@ -145,8 +146,18 @@ function OAnQuan() {
 }
 
 function BoardGame({ mode }: { mode: Mode }) {
-  const { game, loaded, level, setLevel, remember, finish, rewind, hasMoves, saved } =
-    useBoardSession("o-an-quan", mode, rules);
+  const {
+    game,
+    loaded,
+    level,
+    setLevel,
+    remember,
+    finish,
+    rewind,
+    moves: history,
+    hasMoves,
+    saved,
+  } = useBoardSession("o-an-quan", mode, rules);
   const [tip, setTip] = useState<rules.Move | null>(null);
   const [speed, setSpeed] = useState<Speed>("normal");
   const [selected, setSelected] = useState<number | null>(null);
@@ -222,12 +233,14 @@ function BoardGame({ mode }: { mode: Mode }) {
     setAnimation(null);
   };
 
-  function suggest() {
+  const suggest = useCallback(() => {
+    if (!canChoose) return;
     const move = chooseComputerMove(game, () => 0, "Khó");
     if (!move) return;
     setTip(move);
     setSelected(move.cell);
-  }
+  }, [canChoose, game]);
+  useLiveBoard("o-an-quan", mode, history, loaded, selected, busy, game.over, suggest);
   const turnPlayer: Player = step ? step.player : game.turn;
   let caption: string;
   if (step) {
@@ -450,6 +463,11 @@ function BoardCell({
 
   const content = (
     <>
+      {!quanCell && (
+        <span aria-hidden className="absolute top-1 left-2 text-xs font-bold text-muted-foreground">
+          Ô {cellNumber(index)}
+        </span>
+      )}
       <div className="flex flex-1 flex-wrap content-center items-center gap-1 md:flex-none md:justify-center md:gap-1.5">
         {cell.quan > 0 ? (
           <span className="pebble flex h-10 w-14 items-center justify-center rounded-[48%_52%_45%_55%/55%_48%_52%_45%] border-2 border-ink bg-primary text-xs font-bold tracking-wide text-primary-foreground uppercase md:h-14 md:w-20 md:text-sm">

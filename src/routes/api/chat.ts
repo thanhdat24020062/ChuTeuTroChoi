@@ -4,7 +4,8 @@ import { allowGuestRequest, guestRequest, guideReply } from "@/lib/guest-chat.se
 import { streamResponse } from "@lovable.dev/ai-gateway";
 
 import type { Database } from "@/integrations/supabase/types";
-import { FOLK_GAMES } from "@/lib/folk-games";
+import { boardAnalysis } from "@/lib/board-coach";
+import { FOLK_GAMES, normalizeName } from "@/lib/folk-games";
 
 const SYSTEM_PROMPT = `Bạn là chú Tễu, người dẫn trò vui tính của múa rối nước Việt Nam, đang hỏi đáp với học sinh dưới 16 tuổi về trò chơi dân gian Việt Nam và luật chơi.
 Trả lời bằng tiếng Việt, ngắn gọn, dễ hiểu, thân thiện. Khi giải thích luật chơi, nêu lần lượt: cần mấy người, chuẩn bị gì, cách chơi từng bước, thế nào là thắng, và một mẹo nhỏ.
@@ -110,11 +111,18 @@ export const Route = createFileRoute("/api/chat")({
           if (!guest.success) return new Response(null, { status: 400 });
           if (!allowGuestRequest()) return new Response(null, { status: 429 });
           const { message, history, gameId } = guest.data;
+          let coach;
+          try {
+            coach = boardAnalysis(gameId, guest.data.board, message);
+          } catch {
+            return new Response("Invalid board", { status: 400 });
+          }
           return answerStream(
             [...history, { role: "user", content: message }],
             request,
             gameId,
-            () => guideReply(guest.data),
+            coach,
+            () => localAnswer(guest.data, coach),
           );
         }
 
@@ -129,6 +137,7 @@ export const Route = createFileRoute("/api/chat")({
           conversationId?: unknown;
           message?: unknown;
           gameId?: unknown;
+          board?: unknown;
         };
         const conversationId =
           typeof payload.conversationId === "string" ? payload.conversationId : "";
@@ -148,6 +157,12 @@ export const Route = createFileRoute("/api/chat")({
           return new Response("Conversation not found", { status: 404 });
         }
 
+        let coach;
+        try {
+          coach = boardAnalysis(payload.gameId, payload.board, message);
+        } catch {
+          return new Response("Invalid board", { status: 400 });
+        }
         const { error: insertError } = await supabase.from("messages").insert({
           conversation_id: conversationId,
           user_id: userId,
@@ -171,37 +186,68 @@ export const Route = createFileRoute("/api/chat")({
           content: row.content,
         }));
 
-        return answerStream(input, request, payload.gameId, undefined, async (answer) => {
-          const now = () => new Date().toISOString();
-          if (answer) {
-            await supabase.from("messages").insert({
-              conversation_id: conversationId,
-              user_id: userId,
-              role: "assistant",
-              content: answer,
-            });
-          }
+        return answerStream(
+          input,
+          request,
+          payload.gameId,
+          coach,
+          coach
+            ? () =>
+                localAnswer(
+                  { guest: true, gameId: String(payload.gameId), message, history: input },
+                  coach,
+                )
+            : undefined,
+          async (answer) => {
+            const now = () => new Date().toISOString();
+            if (answer) {
+              await supabase.from("messages").insert({
+                conversation_id: conversationId,
+                user_id: userId,
+                role: "assistant",
+                content: answer,
+              });
+            }
 
-          const title =
-            conversation.title === "New chat"
-              ? message.slice(0, 48).trim() || "New chat"
-              : conversation.title;
+            const title =
+              conversation.title === "New chat"
+                ? message.slice(0, 48).trim() || "New chat"
+                : conversation.title;
 
-          await supabase
-            .from("conversations")
-            .update({ title, updated_at: now() })
-            .eq("id", conversationId);
-        });
+            await supabase
+              .from("conversations")
+              .update({ title, updated_at: now() })
+              .eq("id", conversationId);
+          },
+        );
       },
     },
   },
 });
+
+type Coach = ReturnType<typeof boardAnalysis>;
+function localAnswer(data: Parameters<typeof guideReply>[0], coach: Coach) {
+  const q = normalizeName(data.message);
+  const other = FOLK_GAMES.some(
+    (g) => g.id !== data.gameId && (" " + q + " ").includes(" " + normalizeName(g.name) + " "),
+  );
+  if (
+    !coach ||
+    other ||
+    /luat|choi the nao|cach choi|tinh diem|ganh la gi|chet la gi|quan non|choi gi|tro nao|may nguoi|can bao nhieu|bao lau/.test(
+      q,
+    )
+  )
+    return guideReply(data);
+  return "🔎 Phân tích từ ván đang chơi\n" + coach.answer;
+}
 
 type Turn = { role: "assistant" | "user"; content: string };
 function answerStream(
   input: Turn[],
   request: Request,
   gameId: unknown,
+  coach: Coach,
   fallback?: () => string,
   save?: (answer: string) => Promise<void>,
 ) {
@@ -221,7 +267,11 @@ function answerStream(
               ? SYSTEM_PROMPT +
                 "\nNgười chơi đang mở trò " +
                 game.name +
-                ". Nếu câu hỏi không nêu tên trò, ưu tiên giải thích trò này. Bạn chỉ biết tên trò, không biết vị trí quân trên bàn."
+                ". Nếu câu hỏi không nêu tên trò, ưu tiên giải thích trò này." +
+                (coach
+                  ? " Dưới đây là trạng thái khi gửi câu hỏi và kết quả tính từ luật chơi. Chỉ dùng nước hợp lệ. Nêu lượt, tọa độ, điểm có thể ăn và phản đòn. Phân biệt kết quả dự kiến với nước đã xảy ra. Nếu hỏi luật, giải thích theo tình huống trên bàn. Không khẳng định thắng ngoài phạm vi tìm kiếm.\n" +
+                    coach.facts
+                  : " Chưa nhận được bàn cờ, đừng suy đoán vị trí quân.")
               : SYSTEM_PROMPT,
             input,
             ...(fallback ? { max_output_tokens: 650 } : {}),
@@ -241,8 +291,11 @@ function answerStream(
           controller.close();
           return;
         }
-        if (!answer && fallback) send({ delta: fallback() });
-        else send({ error: "Chú Tễu chưa trả lời được. Em thử lại sau nhé." });
+        if (!answer && fallback) {
+          const result = fallback();
+          send({ delta: result });
+          await save?.(result);
+        } else send({ error: "Chú Tễu chưa trả lời được. Em thử lại sau nhé." });
       }
       controller.enqueue(encoder.encode("data: [DONE]\n\n"));
       controller.close();

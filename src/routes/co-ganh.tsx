@@ -1,3 +1,4 @@
+import { useLiveBoard } from "@/hooks/use-live-board";
 import { useBoardSession } from "@/hooks/use-board-session";
 import { BoardTools } from "@/components/BoardTools";
 import * as rules from "@/lib/coganh";
@@ -214,8 +215,18 @@ function CoGanh() {
 }
 
 function BoardGame({ mode }: { mode: Mode }) {
-  const { game, loaded, level, setLevel, remember, finish, rewind, hasMoves, saved } =
-    useBoardSession("co-ganh", mode, rules);
+  const {
+    game,
+    loaded,
+    level,
+    setLevel,
+    remember,
+    finish,
+    rewind,
+    moves: history,
+    hasMoves,
+    saved,
+  } = useBoardSession("co-ganh", mode, rules);
   const [tip, setTip] = useState<rules.Move | null>(null);
   const [speed, setSpeed] = useState<Speed>("normal");
   const [selected, setSelected] = useState<number | null>(null);
@@ -289,12 +300,14 @@ function BoardGame({ mode }: { mode: Mode }) {
     setReviews(NO_REVIEWS);
   };
 
-  function suggest() {
+  const suggest = useCallback(() => {
+    if (!canChoose) return;
     const move = chooseComputerMove(game, () => 0, "Khó");
     if (!move) return;
     setTip(move);
     setSelected(move.from);
-  }
+  }, [canChoose, game]);
+  useLiveBoard("co-ganh", mode, history, loaded, selected, busy, over, suggest);
   const turnPlayer: Player = step ? step.player : game.turn;
   let caption: string;
   if (step) {
@@ -323,140 +336,165 @@ function BoardGame({ mode }: { mode: Mode }) {
   }
 
   return (
-    <main className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-7xl flex-col px-3 py-4 md:px-8 md:py-6">
+    <main className="ganh-play mx-auto w-full max-w-7xl px-3 py-3 md:px-5 md:py-5">
       <Confetti burst={over && !busy ? 1 : 0} />
-      <BoardHeader
-        title="Cờ gánh"
-        id="co-ganh"
-        mode={mode}
-        speed={speed}
-        setSpeed={setSpeed}
-        confirmReset={hasMoves && !over}
-        reset={() => reset()}
-      >
-        <HowToPlay />
-      </BoardHeader>
-      {!over && (
-        <BoardTools
+      <aside className="ganh-side" aria-label="Thông tin ván cờ">
+        <BoardHeader
+          title="Cờ gánh"
+          id="co-ganh"
           mode={mode}
-          level={level}
-          setLevel={setLevel}
-          canChoose={canChoose}
-          canUndo={hasMoves}
-          saved={saved}
-          busy={busy}
-          onHint={suggest}
-          onUndo={() => reset(false)}
-          onSkip={() => {
-            if (animation) setAnimation({ ...animation, index: animation.steps.length - 1 });
-          }}
-        />
-      )}
+          speed={speed}
+          setSpeed={setSpeed}
+          confirmReset={hasMoves && !over}
+          reset={() => reset()}
+        >
+          <HowToPlay />
+        </BoardHeader>
 
-      <section className="sticky top-16 z-10 -mx-3 mt-3 border-b-2 border-dashed border-ink/30 bg-background px-3 py-3 md:-mx-8 md:px-8">
-        <div className="grid grid-cols-2 gap-2 md:gap-4">
-          {([0, 1] as const).map((player) => (
-            <div
-              key={player}
-              className={
-                (player === 0 ? "border-primary " : "border-jade ") +
-                (turnPlayer === player && !over
-                  ? "-translate-y-0.5 bg-card shadow-[0_4px_0_var(--ink)] "
-                  : "bg-card/50 opacity-80 ") +
-                "hand-cut relative flex items-center justify-between gap-2 border-2 px-3 py-2 transition-transform md:px-5 md:py-3"
-              }
-            >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold md:text-lg">
-                  {playerName(player, mode)}
-                </p>
-                <p className="text-xs text-muted-foreground md:text-sm">
-                  {turnPlayer === player && !over ? "Đang đến lượt" : "Chờ lượt"}
-                </p>
-                {reviews.byPlayer[player] ? (
-                  <p className="mt-1" data-testid={`last-rating-${player}`}>
-                    <span className="sr-only">Nước vừa đi: </span>
-                    <RatingBadge rating={reviews.byPlayer[player].rating} short />
-                  </p>
-                ) : null}
-              </div>
-              <ScoreBurst
-                score={countPieces(board, player)}
-                unit="quân"
-                enabled={!!step || !!reviews.count}
-              />
-              <p
-                key={countPieces(board, player)}
+        <div className="ganh-score">
+          {" "}
+          <div className="grid grid-cols-2 gap-2">
+            {([0, 1] as const).map((player) => (
+              <div
+                key={player}
                 className={
-                  (player === 0 ? "text-primary " : "text-jade ") +
-                  "brand-wordmark animate-pop-in shrink-0 text-3xl md:text-5xl"
+                  (player === 0 ? "border-primary " : "border-jade ") +
+                  (turnPlayer === player && !over
+                    ? "-translate-y-0.5 bg-card shadow-[0_4px_0_var(--ink)] "
+                    : "bg-card/50 opacity-80 ") +
+                  "hand-cut relative flex items-center justify-between gap-2 border-2 px-3 py-2 transition-transform "
                 }
-                aria-label={`Số quân của ${playerName(player, mode)}: ${countPieces(board, player)}`}
               >
-                {countPieces(board, player)}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <p
-          aria-live="polite"
-          data-testid="caption"
-          data-reward={step?.kind === "ganh" || step?.kind === "chet"}
-          className="move-caption hand-cut mt-3 flex min-h-12 items-center gap-3 border-2 border-ink bg-accent px-4 py-2.5 text-base leading-snug font-semibold text-accent-foreground md:min-h-14 md:text-xl"
-        >
-          <span key={animation?.index ?? caption} className="step-in">
-            {caption}
-          </span>
-        </p>
-
-        <div
-          aria-live="polite"
-          data-testid="verdict"
-          className="hand-cut mt-2 flex min-h-16 items-center gap-3 border-2 border-ink bg-card px-3 py-2 md:min-h-20 md:px-4"
-        >
-          <img
-            src={teuAsset.url}
-            alt=""
-            width={56}
-            height={56}
-            className="size-11 shrink-0 rounded-full border-2 border-ink bg-nghe object-cover object-top md:size-14"
-          />
-          {reviews.last ? (
-            <div key={reviews.count} className="min-w-0 animate-rise">
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold md:text-base">
-                <span>Chú Tễu chấm nước của {playerName(reviews.last.player, mode)}:</span>
-                <RatingBadge rating={reviews.last.rating} />
-              </p>
-              <p className="mt-1 text-sm leading-snug md:text-lg">
-                {describeReview(reviews.last, mode)}
-              </p>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground md:text-base">
-              Sau mỗi nước đi của cả hai bên, chú Tễu sẽ chấm nước đi đó ở đây.
-            </p>
-          )}
-        </div>
-
-        {over && !busy ? (
-          <Button
-            size="lg"
-            className="mt-3 h-14 w-full rounded-2xl text-lg"
-            onClick={() => reset()}
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold ">{playerName(player, mode)}</p>
+                  <p className="text-xs text-muted-foreground md:text-sm">
+                    {over ? "Kết thúc" : turnPlayer === player ? "Đến lượt" : "Chờ lượt"}
+                  </p>
+                  {reviews.byPlayer[player] ? (
+                    <p className="mt-1" data-testid={`last-rating-${player}`}>
+                      <span className="sr-only">Nước vừa đi: </span>
+                      <RatingBadge rating={reviews.byPlayer[player].rating} short />
+                    </p>
+                  ) : null}
+                </div>
+                <ScoreBurst
+                  score={countPieces(board, player)}
+                  unit="quân"
+                  enabled={!!step || !!reviews.count}
+                />
+                <p
+                  key={countPieces(board, player)}
+                  className={
+                    (player === 0 ? "text-primary " : "text-jade ") +
+                    "brand-wordmark animate-pop-in shrink-0 text-3xl md:text-4xl"
+                  }
+                  aria-label={`Số quân của ${playerName(player, mode)}: ${countPieces(board, player)}`}
+                >
+                  {countPieces(board, player)}
+                </p>
+              </div>
+            ))}
+          </div>
+          <p
+            aria-live="polite"
+            data-testid="caption"
+            data-reward={step?.kind === "ganh" || step?.kind === "chet"}
+            className="move-caption hand-cut mt-3 flex min-h-12 items-center gap-3 border-2 border-ink bg-accent px-4 py-2.5 text-base leading-snug font-semibold text-accent-foreground md:min-h-16"
           >
-            <RotateCcw /> Chơi ván mới
+            <span key={animation?.index ?? caption} className="step-in">
+              {caption}
+            </span>
+          </p>
+        </div>
+        <div className="ganh-actions">
+          {" "}
+          {!over && (
+            <BoardTools
+              mode={mode}
+              level={level}
+              setLevel={setLevel}
+              canChoose={canChoose}
+              canUndo={hasMoves}
+              saved={saved}
+              busy={busy}
+              onHint={suggest}
+              onUndo={() => reset(false)}
+              onSkip={() => {
+                if (animation) setAnimation({ ...animation, index: animation.steps.length - 1 });
+              }}
+            />
+          )}
+          <Button
+            variant="outline"
+            className="mt-2 h-11 w-full border-jade bg-jade text-card hover:bg-jade/90 hover:text-card"
+            onClick={() => window.dispatchEvent(new Event("teu:open-chat"))}
+          >
+            <Sparkles /> Hỏi Tễu về ván này
           </Button>
-        ) : null}
-      </section>
-
-      <section className="mt-5 flex flex-1 items-start justify-center">
+        </div>
+        <div className="ganh-review">
+          {" "}
+          <div
+            aria-live="polite"
+            data-testid="verdict"
+            className="hand-cut mt-2 flex min-h-16 items-center gap-3 border-2 border-ink bg-card px-3 py-2 "
+          >
+            <img
+              src={teuAsset.url}
+              alt=""
+              width={56}
+              height={56}
+              className="size-11 shrink-0 rounded-full border-2 border-ink bg-nghe object-cover object-top"
+            />
+            {reviews.last ? (
+              <div key={reviews.count} className="min-w-0 animate-rise">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold md:text-base">
+                  <span>Nước của {playerName(reviews.last.player, mode)}</span>
+                  <RatingBadge rating={reviews.last.rating} />
+                </p>
+                <p className="mt-1 text-sm leading-snug">{describeReview(reviews.last, mode)}</p>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground md:text-base">
+                Chọn một quân để xem đường đi. Chú Tễu sẽ nhận xét sau mỗi lượt.
+              </p>
+            )}
+          </div>
+          {over && !busy ? (
+            <Button
+              size="lg"
+              className="mt-3 h-14 w-full rounded-2xl text-lg"
+              onClick={() => reset()}
+            >
+              <RotateCcw /> Chơi ván mới
+            </Button>
+          ) : null}
+        </div>
+      </aside>
+      <section className="ganh-board flex justify-center">
         <div
           role="group"
           aria-label="Bàn cờ gánh"
-          className="wood-grain relative aspect-square w-[min(100%,max(21rem,calc(100dvh_-_24rem)))] rounded-[2rem] border-[3px] border-ink shadow-[0_8px_0_var(--wood-deep)] md:rounded-[3rem]"
+          className="wood-grain relative aspect-square w-full rounded-[2rem] border-[3px] border-ink shadow-[0_8px_0_var(--wood-deep)] md:rounded-[3rem]"
         >
           <BoardLines />
+          {[0, 1, 2, 3, 4].map((n) => (
+            <div
+              key={n}
+              aria-hidden="true"
+              className="pointer-events-none text-xs font-bold text-ink/80 md:text-sm"
+            >
+              <span className="absolute top-0 -translate-x-1/2" style={{ left: 10 + 20 * n + "%" }}>
+                {"ABCDE"[n]}
+              </span>
+              <span
+                className="absolute left-0.5 md:left-1 -translate-y-1/2"
+                style={{ top: 10 + 20 * n + "%" }}
+              >
+                {n + 1}
+              </span>
+            </div>
+          ))}
           {Array.from({ length: POINT_COUNT }, (_, index) => {
             const piece = pieceAt(board, index);
             const movable = moves.some((move) => move.from === index);
@@ -485,11 +523,6 @@ function BoardGame({ mode }: { mode: Mode }) {
           })}
         </div>
       </section>
-
-      <p className="mt-4 text-center text-sm text-muted-foreground">
-        Quân đi từng bước theo đường kẻ. Con số ở trên là số quân mỗi bên đang có. Ai đổi được hết
-        quân của bạn chơi thành quân mình thì thắng.
-      </p>
     </main>
   );
 }
@@ -579,7 +612,7 @@ function BoardPoint({
       aria-pressed={piece !== null ? selected : undefined}
       style={{ left: `${10 + 20 * colOf(index)}%`, top: `${10 + 20 * rowOf(index)}%` }}
       className={
-        "absolute flex size-[15%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-default " +
+        "absolute flex size-[14%] md:size-[15%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-default " +
         (recommended ? "ring-4 ring-jade ring-offset-2 ring-offset-card " : "") +
         (sliding || flipping ? "z-10 " : "") +
         (movable || isTarget ? "cursor-pointer " : "")

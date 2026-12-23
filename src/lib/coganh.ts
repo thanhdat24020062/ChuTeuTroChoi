@@ -271,6 +271,17 @@ function search(state: GameState, depth: number, alpha: number, beta: number): n
   return best;
 }
 
+export function evaluateMoves(state: GameState) {
+  return legalMoves(state).map((option) => {
+    const { next, steps } = playMove(state, option);
+    return {
+      move: option,
+      flips: steps.reduce((sum, step) => sum + step.flipped.length, 0),
+      value: -search(next, REVIEW_DEPTH, -Infinity, Infinity),
+    };
+  });
+}
+
 /**
  * Grades `move`, played from `state`, against every other legal move.
  * - best: no move is stronger. great: it is also clearly the only one that strong.
@@ -282,14 +293,7 @@ function search(state: GameState, depth: number, alpha: number, beta: number): n
 export function reviewMove(state: GameState, move: Move): MoveReview {
   const player = state.turn;
   const before = standing(state.board, player);
-  const options = legalMoves(state).map((option) => {
-    const { next, steps } = playMove(state, option);
-    return {
-      move: option,
-      flips: steps.reduce((sum, step) => sum + step.flipped.length, 0),
-      value: -search(next, REVIEW_DEPTH, -Infinity, Infinity),
-    };
-  });
+  const options = evaluateMoves(state);
   const played = options.find(
     (option) => option.move.from === move.from && option.move.to === move.to,
   );

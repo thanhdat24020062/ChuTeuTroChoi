@@ -80,6 +80,7 @@ export function useBoardSession<S, M extends object>(
     remember,
     finish,
     rewind,
+    moves,
     hasMoves: moves.length > 0,
     saved,
   };
