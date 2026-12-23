@@ -52,7 +52,10 @@ function tone(
   osc.stop(start + o.dur + 0.02);
 }
 
-function noise(ac: AudioContext, o: { freq: number; q: number; at?: number; dur: number; gain: number }) {
+function noise(
+  ac: AudioContext,
+  o: { freq: number; q: number; at?: number; dur: number; gain: number },
+) {
   const start = ac.currentTime + (o.at ?? 0);
   const length = Math.max(1, Math.floor(ac.sampleRate * o.dur));
   const buffer = ac.createBuffer(1, length, ac.sampleRate);

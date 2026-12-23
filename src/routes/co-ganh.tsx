@@ -1,7 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useBoardSession } from "@/hooks/use-board-session";
+import { BoardTools } from "@/components/BoardTools";
+import * as rules from "@/lib/coganh";
+import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   CircleHelp,
@@ -20,7 +22,7 @@ import { ScoreBurst } from "@/components/ScoreBurst";
 import { Confetti } from "@/components/Confetti";
 import { GameIntro } from "@/components/GameIntro";
 import { boardSearch, type BoardMode as Mode } from "@/lib/folk-games";
-import { GameFacts } from "@/components/GameFacts";
+import { BoardHeader, type Speed } from "@/components/BoardHeader";
 import { Button } from "@/components/ui/button";
 import { playSound } from "@/lib/sound";
 import {
@@ -35,7 +37,6 @@ import {
   chooseComputerMove,
   colOf,
   countPieces,
-  createGame,
   legalMoves,
   MOVE_RATINGS,
   opponentOf,
@@ -75,7 +76,6 @@ export const Route = createFileRoute("/co-ganh")({
   component: CoGanh,
 });
 
-type Speed = "slow" | "normal" | "fast";
 type Animation = { steps: Step[]; next: GameState; index: number; review: MoveReview };
 type Reviews = {
   count: number;
@@ -171,7 +171,6 @@ function RatingBadge({ rating, short = false }: { rating: MoveRating; short?: bo
 }
 
 const SPEED_MS: Record<Speed, number> = { slow: 1500, normal: 950, fast: 550 };
-const SPEED_LABEL: Record<Speed, string> = { slow: "Chậm", normal: "Vừa", fast: "Nhanh" };
 const COLOR_NAME: Record<Player, string> = { 0: "quân đỏ", 1: "quân xanh" };
 
 function playerName(player: Player, mode: Mode): string {
@@ -215,8 +214,10 @@ function CoGanh() {
 }
 
 function BoardGame({ mode }: { mode: Mode }) {
-  const [game, setGame] = useState<GameState>(() => createGame());
-  const [speed, setSpeed] = useState<Speed>("slow");
+  const { game, loaded, level, setLevel, remember, finish, rewind, hasMoves, saved } =
+    useBoardSession("co-ganh", mode, rules);
+  const [tip, setTip] = useState<rules.Move | null>(null);
+  const [speed, setSpeed] = useState<Speed>("normal");
   const [selected, setSelected] = useState<number | null>(null);
   const [animation, setAnimation] = useState<Animation | null>(null);
   const [reviews, setReviews] = useState<Reviews>(NO_REVIEWS);
@@ -226,17 +227,19 @@ function BoardGame({ mode }: { mode: Mode }) {
   const busy = animation !== null;
   const over = game.result !== null;
   const computerTurn = mode === "computer" && game.turn === 1 && !over;
-  const canChoose = !busy && !over && !computerTurn;
+  const canChoose = loaded && !busy && !over && !computerTurn;
   const moves = canChoose ? legalMoves(game) : [];
   const targets = selected === null ? [] : moves.filter((move) => move.from === selected);
 
   const start = useCallback(
     (move: Move) => {
       const { steps, next } = playMove(game, move);
+      remember(move);
+      setTip(null);
       setSelected(null);
       setAnimation({ steps, next, index: 0, review: reviewMove(game, move) });
     },
-    [game],
+    [game, remember],
   );
 
   // Show the move one step at a time so everyone can follow it.
@@ -247,7 +250,7 @@ function BoardGame({ mode }: { mode: Mode }) {
         setAnimation({ ...animation, index: animation.index + 1 });
       } else {
         const { review } = animation;
-        setGame(animation.next);
+        finish(animation.next, !!animation.next.result);
         setAnimation(null);
         // Chú Tễu gives his verdict once the move has fully played out.
         setReviews((previous) => ({
@@ -258,17 +261,17 @@ function BoardGame({ mode }: { mode: Mode }) {
       }
     }, SPEED_MS[speed]);
     return () => window.clearTimeout(timer);
-  }, [animation, speed]);
+  }, [animation, speed, finish]);
 
   // The computer waits long enough for the verdict on the last move to be read.
   useEffect(() => {
     if (!computerTurn || busy) return;
     const timer = window.setTimeout(() => {
-      const move = chooseComputerMove(game);
+      const move = chooseComputerMove(game, Math.random, level);
       if (move) start(move);
     }, 1400 + SPEED_MS[speed]);
     return () => window.clearTimeout(timer);
-  }, [busy, computerTurn, game, speed, start]);
+  }, [busy, computerTurn, game, speed, start, level]);
 
   // A wooden knock for a move, a drum when pieces are won, a fanfare at the end.
   useEffect(() => {
@@ -278,13 +281,20 @@ function BoardGame({ mode }: { mode: Mode }) {
     else if (step.kind === "move") playSound("mo");
   }, [step]);
 
-  const reset = () => {
-    setGame(createGame());
+  const reset = (fresh = true) => {
+    rewind(fresh);
+    setTip(null);
     setSelected(null);
     setAnimation(null);
     setReviews(NO_REVIEWS);
   };
 
+  function suggest() {
+    const move = chooseComputerMove(game, () => 0, "Khó");
+    if (!move) return;
+    setTip(move);
+    setSelected(move.from);
+  }
   const turnPlayer: Player = step ? step.player : game.turn;
   let caption: string;
   if (step) {
@@ -298,76 +308,50 @@ function BoardGame({ mode }: { mode: Mode }) {
         : `Hết ván: ${winner} thắng, cả bàn cờ đã về một màu!`;
   } else if (computerTurn) {
     caption = "Chú Tễu đang nghĩ nước đi…";
+  } else if (tip) {
+    const flips = playMove(game, tip).steps.reduce((sum, s) => sum + s.flipped.length, 0);
+    caption =
+      "Tễu gợi ý đi tới ô viền xanh ở hàng " +
+      (rowOf(tip.to) + 1) +
+      ", cột " +
+      (colOf(tip.to) + 1) +
+      (flips ? " để đổi màu " + flips + " quân." : " để chuẩn bị nước tiếp theo.");
   } else if (selected !== null) {
     caption = "Đã chọn quân. Bây giờ chạm vào một điểm trống đang sáng để đi tới.";
   } else {
     caption = `Lượt của ${playerName(game.turn, mode)} (${COLOR_NAME[game.turn]}): chạm vào một quân của mình.`;
   }
 
-  const toggle = (active: boolean) =>
-    active
-      ? "rounded-full bg-foreground px-3.5 py-1.5 text-sm font-semibold text-background"
-      : "rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground";
-
   return (
     <main className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-7xl flex-col px-3 py-4 md:px-8 md:py-6">
       <Confetti burst={over && !busy ? 1 : 0} />
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-4">
-          <Link
-            to="/kho-tro-choi"
-            className="inline-flex items-center gap-2 text-sm font-medium hover:text-primary"
-          >
-            <ArrowLeft className="h-4 w-4" /> Kho trò chơi
-          </Link>
-          <h1 className="wood-sign text-2xl md:text-3xl">Cờ gánh</h1>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Kiểu chơi"
-            className="flex rounded-full border-2 border-ink bg-card p-1"
-          >
-            <Link to="/co-ganh" replace search={{ mode: "two" }} className={toggle(mode === "two")}>
-              Hai người
-            </Link>
-            <Link
-              to="/co-ganh"
-              replace
-              search={{ mode: "computer" }}
-              className={toggle(mode === "computer")}
-            >
-              Đấu với chú Tễu
-            </Link>
-          </div>
-
-          <div
-            role="group"
-            aria-label="Tốc độ đi quân"
-            className="flex rounded-full border-2 border-ink bg-card p-1"
-          >
-            {(["slow", "normal", "fast"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                className={toggle(speed === value)}
-                onClick={() => setSpeed(value)}
-              >
-                {SPEED_LABEL[value]}
-              </button>
-            ))}
-          </div>
-
-          <HowToPlay />
-
-          <Button variant="outline" className="rounded-full" onClick={() => reset()}>
-            <RotateCcw /> Ván mới
-          </Button>
-        </div>
-      </header>
-
-      <GameFacts gameId="co-ganh" />
+      <BoardHeader
+        title="Cờ gánh"
+        id="co-ganh"
+        mode={mode}
+        speed={speed}
+        setSpeed={setSpeed}
+        confirmReset={hasMoves && !over}
+        reset={() => reset()}
+      >
+        <HowToPlay />
+      </BoardHeader>
+      {!over && (
+        <BoardTools
+          mode={mode}
+          level={level}
+          setLevel={setLevel}
+          canChoose={canChoose}
+          canUndo={hasMoves}
+          saved={saved}
+          busy={busy}
+          onHint={suggest}
+          onUndo={() => reset(false)}
+          onSkip={() => {
+            if (animation) setAnimation({ ...animation, index: animation.steps.length - 1 });
+          }}
+        />
+      )}
 
       <section className="sticky top-16 z-10 -mx-3 mt-3 border-b-2 border-dashed border-ink/30 bg-background px-3 py-3 md:-mx-8 md:px-8">
         <div className="grid grid-cols-2 gap-2 md:gap-4">
@@ -488,9 +472,13 @@ function BoardGame({ mode }: { mode: Mode }) {
                 selected={selected === index}
                 movable={movable}
                 isTarget={target !== undefined}
+                recommended={tip?.to === index}
                 onPress={() => {
                   if (target) start(target);
-                  else if (movable) setSelected(selected === index ? null : index);
+                  else if (movable) {
+                    setTip(null);
+                    setSelected(selected === index ? null : index);
+                  }
                 }}
               />
             );
@@ -552,6 +540,7 @@ function BoardPoint({
   selected,
   movable,
   isTarget,
+  recommended,
   onPress,
 }: {
   index: number;
@@ -562,6 +551,7 @@ function BoardPoint({
   selected: boolean;
   movable: boolean;
   isTarget: boolean;
+  recommended: boolean;
   onPress: () => void;
 }) {
   const picking = step?.kind === "pick";
@@ -585,11 +575,12 @@ function BoardPoint({
       data-capture={flipping ? true : undefined}
       disabled={!movable && !isTarget}
       onClick={onPress}
-      aria-label={label}
+      aria-label={recommended ? label + " · Tễu gợi ý" : label}
       aria-pressed={piece !== null ? selected : undefined}
       style={{ left: `${10 + 20 * colOf(index)}%`, top: `${10 + 20 * rowOf(index)}%` }}
       className={
         "absolute flex size-[15%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-default " +
+        (recommended ? "ring-4 ring-jade ring-offset-2 ring-offset-card " : "") +
         (sliding || flipping ? "z-10 " : "") +
         (movable || isTarget ? "cursor-pointer " : "")
       }

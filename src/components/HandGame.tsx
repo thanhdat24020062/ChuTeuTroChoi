@@ -1,3 +1,4 @@
+import { recordPlay } from "@/lib/play-journal";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, EyeOff, RotateCcw } from "lucide-react";
@@ -47,6 +48,7 @@ export function HandGame({ id, mode }: { id: HandGameId; mode: BoardMode }) {
       first === null && opener === 0 ? choice : other,
       first === null && opener === 0 ? other : choice,
     );
+    recordPlay(id, rounds.length + 1 === roundCount ? "finish" : "try");
     setRounds([...rounds, resolved]);
     setRevealed(true);
     playSound(

@@ -11,6 +11,7 @@ import {
   Banyan,
   Festoon,
   Cloud,
+  Swallows,
   OnlineArt,
   Dinh,
   DrumSun,
@@ -22,7 +23,9 @@ import {
 } from "@/components/folk-art";
 import { useSession } from "@/hooks/use-session";
 import { getMyAccess } from "@/lib/riddles.functions";
-import { onlineGames } from "@/lib/folk-games";
+import { GameWheel } from "@/components/GameWheel";
+import { Playbook } from "@/components/Playbook";
+import { FOLK_GAMES, onlineGames } from "@/lib/folk-games";
 
 const TITLE = "Chú Tễu AI — sân đình tuổi thơ, trò chơi dân gian Việt Nam";
 const DESCRIPTION =
@@ -80,39 +83,45 @@ function Home() {
 
   return (
     <main className="flex min-h-[calc(100dvh-4rem)] flex-col overflow-x-clip">
-      {/* Sky: clouds and a kite, kept in their own strip so they never sit on top of words. */}
-      <div aria-hidden className="relative mx-auto h-12 w-full max-w-6xl md:h-14">
-        <Cloud className="absolute top-2 left-[6%] w-20 animate-cloud md:w-28" />
-        <Cloud className="absolute top-4 left-[52%] w-16 animate-cloud [animation-delay:-14s] sm:left-[36%] md:top-8 md:w-24 lg:left-[46%]" />
-        <Kite className="absolute top-1 right-[7%] h-11 origin-top animate-kite sm:right-[41%] md:h-[4.75rem] lg:right-[31%]" />
-      </div>
-
-      <section className="relative">
-        <Bamboo className="pointer-events-none absolute bottom-0 left-0 hidden h-60 origin-bottom animate-sway xl:block" />
-        <Banyan className="pointer-events-none absolute right-0 bottom-0 hidden h-64 xl:block" />
-
-        <div className="relative mx-auto grid w-full max-w-6xl items-end gap-x-6 px-4 sm:grid-cols-[minmax(0,1fr)_auto] md:px-8">
-          <div className="min-w-0 pb-3 sm:pb-6 md:pb-16">
-            <p className="wood-sign text-sm md:text-base">Sân đình tuổi thơ</p>
-            <h1 className="brand-wordmark mt-3 text-4xl md:text-6xl">
-              Vào chơi cùng <span className="whitespace-nowrap text-primary">chú Tễu</span> nào!
-            </h1>
-            <p className="mt-3 max-w-xl text-base leading-relaxed md:text-lg">
-              Chọn một trò trên sân gạch để đấu với chú Tễu, hoặc rủ bạn cùng khám phá những trò
-              chơi dân gian Việt Nam.
-            </p>
-          </div>
-
-          <div className="relative mx-auto w-52 pt-24 sm:w-60 md:w-72">
-            <Dinh className="pointer-events-none absolute bottom-0 left-1/2 w-[125%] max-w-none -translate-x-1/2" />
-            <ChuTeuMascot
-              className="relative z-10 mx-auto w-32 md:w-44"
-              message={zone ? (invitations[zone]?.[1] ?? hello) : hello}
-            />
-          </div>
+      <div className="festival-sky relative">
+        {/* Sky: clouds and a kite, kept in their own strip so they never sit on top of words. */}
+        <div aria-hidden className="relative mx-auto h-12 w-full max-w-6xl md:h-14">
+          <Swallows />
+          <Cloud className="absolute top-2 left-[6%] w-20 animate-cloud md:w-28" />
+          <Cloud className="absolute top-4 left-[52%] w-16 animate-cloud [animation-delay:-14s] sm:left-[36%] md:top-8 md:w-24 lg:left-[46%]" />
+          <Kite className="absolute top-1 right-[7%] h-11 origin-top animate-kite sm:right-[41%] md:h-[4.75rem] lg:right-[31%]" />
         </div>
-      </section>
 
+        <section className="relative">
+          <Bamboo className="pointer-events-none absolute bottom-0 left-0 hidden h-60 origin-bottom animate-sway xl:block" />
+          <Banyan className="pointer-events-none absolute right-0 bottom-0 hidden h-64 xl:block" />
+
+          <div className="relative mx-auto grid w-full max-w-6xl items-end gap-x-6 px-4 sm:grid-cols-[minmax(0,1fr)_auto] md:px-8">
+            <div className="min-w-0 pb-2 sm:pb-6 md:pb-9">
+              <p className="wood-sign text-sm md:text-base">Sân đình tuổi thơ</p>
+              <h1 className="brand-wordmark mt-3 text-4xl md:text-5xl lg:text-6xl">
+                Vào chơi cùng <span className="whitespace-nowrap text-primary">chú Tễu</span> nào!
+              </h1>
+              <p className="mt-2 max-w-xl text-base leading-relaxed md:text-lg">
+                Đấu trí cùng chú Tễu, giải câu đố hoặc khám phá {FOLK_GAMES.length} trò chơi dân
+                gian Việt Nam cùng bạn bè.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-2 md:gap-3">
+                <GameWheel games={FOLK_GAMES} />
+                <Playbook />
+              </div>
+            </div>
+
+            <div className="relative mx-auto w-52 pt-24 sm:w-60 md:w-72">
+              <Dinh className="pointer-events-none absolute bottom-0 left-1/2 w-[125%] max-w-none -translate-x-1/2" />
+              <ChuTeuMascot
+                className="relative z-10 mx-auto w-32 md:w-44"
+                message={zone ? (invitations[zone]?.[1] ?? hello) : hello}
+              />
+            </div>
+          </div>
+        </section>
+      </div>
       <section
         aria-labelledby="yard-title"
         className="brick-yard relative border-y-[3px] border-ink"

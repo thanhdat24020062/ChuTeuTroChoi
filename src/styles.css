@@ -818,6 +818,72 @@
   }
 }
 
+.festival-sky {
+  background:
+    linear-gradient(180deg, color-mix(in oklch, var(--ho) 30%, transparent), transparent 90%),
+    radial-gradient(
+      ellipse at 75% 68%,
+      color-mix(in oklch, var(--nghe) 30%, transparent),
+      transparent 48%
+    );
+}
+.festival-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 2px solid var(--ink);
+  box-shadow: 0 4px var(--ink);
+  border-radius: 1.1rem 1.45rem 1.2rem 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  min-height: 46px;
+  padding: 0.5rem 1.1rem;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+.festival-btn:not(:disabled):hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px var(--ink);
+}
+.festival-btn:not(:disabled):active {
+  transform: translateY(3px);
+  box-shadow: 0 1px var(--ink);
+}
+.lucky-wheel {
+  transform-origin: 180px 180px;
+  transition: transform 1.9s cubic-bezier(0.12, 0.67, 0.16, 1);
+}
+.sky-birds {
+  animation: sky-glide 11s ease-in-out infinite alternate;
+}
+@keyframes sky-glide {
+  from {
+    transform: translate(-12%, 0) rotate(-3deg);
+  }
+  to {
+    transform: translate(18%, -13%) rotate(6deg);
+  }
+}
+@media (max-width: 639px) {
+  .festival-btn {
+    gap: 0.3rem;
+    font-size: 0.82rem;
+    padding: 0.4rem 0.7rem;
+    min-height: 43px;
+  }
+  .sky-birds {
+    left: 29%;
+    width: 15%;
+  }
+}
+@media (max-width: 374px) {
+  .festival-btn {
+    font-size: 0.75rem;
+    padding-inline: 0.55rem;
+  }
+}
 /* Five signs in the courtyard. Keep the active area still while its illustration moves. */
 .yard-game {
   --paint: var(--nghe);

@@ -1,3 +1,4 @@
+import { recordPlay } from "@/lib/play-journal";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
@@ -143,11 +144,12 @@ function RiddleSession({ mode }: { mode: GameMode }) {
       if (!round || picked !== null || match.over) return;
       setPicked(option);
       const correct = option === round.riddle.answer;
+      if (!machineTurn) recordPlay("cau-do", correct ? "correct" : "try");
       if (duel) setResults((previous) => [...previous, correct]);
       setDone((value) => value + 1);
       if (correct) setRight((value) => value + 1);
     },
-    [round, picked, duel, match.over],
+    [round, picked, duel, match.over, machineTurn],
   );
 
   useEffect(() => {
@@ -164,6 +166,9 @@ function RiddleSession({ mode }: { mode: GameMode }) {
   };
 
   const answeredRight = round !== null && picked === round.riddle.answer;
+  useEffect(() => {
+    if (match.over || (!duel && right === ROAD)) recordPlay("cau-do", "finish");
+  }, [match.over, duel, right]);
   // The road home: every right answer is one stepping stone, ten stones reach the communal house.
   const stops = answeredRight && right % ROAD === 0 ? ROAD : right % ROAD;
   const arrivals = Math.floor(right / ROAD);

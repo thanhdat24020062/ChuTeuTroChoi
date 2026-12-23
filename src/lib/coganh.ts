@@ -188,14 +188,22 @@ export function playMove(state: GameState, move: Move): { steps: Step[]; next: G
  * The computer looks one reply ahead: it prefers the move that leaves it with the most
  * pieces after the opponent's best answer. Ties are broken at random.
  */
-export function chooseComputerMove(state: GameState, random: () => number = Math.random): Move | null {
+export function chooseComputerMove(
+  state: GameState,
+  random: () => number = Math.random,
+  level: import("./practice").Level = "Vừa",
+): Move | null {
   const me = state.turn;
+  const moves = legalMoves(state);
+  if (level === "Dễ") return moves[Math.floor(random() * moves.length)] ?? null;
   let best: Move[] = [];
   let bestValue = -Infinity;
-  for (const move of legalMoves(state)) {
+  for (const move of moves) {
     const { next } = playMove(state, move);
     let value: number;
-    if (next.result) {
+    if (level === "Khó") {
+      value = -search(next, REVIEW_DEPTH, -Infinity, Infinity);
+    } else if (next.result) {
       value = 1000;
     } else {
       value = Infinity;
@@ -221,7 +229,14 @@ export function chooseComputerMove(state: GameState, random: () => number = Math
 export type MoveRating = "genius" | "great" | "best" | "good" | "miss" | "blunder";
 
 /** From strongest to weakest. */
-export const MOVE_RATINGS: readonly MoveRating[] = ["genius", "great", "best", "good", "miss", "blunder"];
+export const MOVE_RATINGS: readonly MoveRating[] = [
+  "genius",
+  "great",
+  "best",
+  "good",
+  "miss",
+  "blunder",
+];
 
 export type MoveReview = {
   rating: MoveRating;
@@ -275,7 +290,9 @@ export function reviewMove(state: GameState, move: Move): MoveReview {
       value: -search(next, REVIEW_DEPTH, -Infinity, Infinity),
     };
   });
-  const played = options.find((option) => option.move.from === move.from && option.move.to === move.to);
+  const played = options.find(
+    (option) => option.move.from === move.from && option.move.to === move.to,
+  );
   if (!played) throw new Error("Illegal move");
 
   let best = played;

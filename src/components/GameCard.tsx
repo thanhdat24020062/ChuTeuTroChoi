@@ -1,3 +1,5 @@
+import { Heart } from "lucide-react";
+import { toggleFavorite, useJournal } from "@/lib/play-journal";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -23,6 +25,7 @@ import { OnlineArt, OutdoorArt } from "./folk-art";
 
 export function GameCard({ game }: { game: FolkGame }) {
   const path = game.playPath;
+  const loved = useJournal().favorites.includes(game.id);
   const style =
     "paper-card press group game-link flex w-full h-full flex-col p-3 text-left focus-visible:outline-4 focus-visible:outline-primary hover:shadow-[0_6px_0_var(--ink)]";
   const content = (
@@ -42,7 +45,7 @@ export function GameCard({ game }: { game: FolkGame }) {
           {path ? (
             <>
               <Monitor size={13} />
-              Online
+              Chơi trên máy
             </>
           ) : (
             <>
@@ -89,20 +92,38 @@ export function GameCard({ game }: { game: FolkGame }) {
           (path ? "bg-primary text-primary-foreground" : "bg-nghe")
         }
       >
-        {path ? "Cách chơi và vào chơi" : "Mô phỏng và cách chơi"}
+        {path ? "Xem luật và chơi" : "Mô phỏng và cách chơi"}
         <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />
       </span>
     </>
   );
-  return path ? (
-    <Link to={path} className={style}>
-      {content}
-    </Link>
-  ) : (
-    <OutdoorGuide game={game}>
-      <button type="button" className={style}>
-        {content}
+  return (
+    <div className="relative h-full">
+      <button
+        type="button"
+        aria-pressed={loved}
+        aria-label={(loved ? "Bỏ yêu thích " : "Yêu thích ") + game.name}
+        className="press absolute right-5 top-5 z-10 grid size-10 place-items-center rounded-full border-2 border-ink bg-card text-primary shadow-[0_2px_var(--ink)] hover:bg-accent"
+        onClick={() => toggleFavorite(game.id)}
+      >
+        <Heart
+          key={String(loved)}
+          size={21}
+          fill={loved ? "currentColor" : "none"}
+          className={loved ? "animate-pop-in" : ""}
+        />
       </button>
-    </OutdoorGuide>
+      {path ? (
+        <Link to={path} className={style}>
+          {content}
+        </Link>
+      ) : (
+        <OutdoorGuide game={game}>
+          <button type="button" className={style}>
+            {content}
+          </button>
+        </OutdoorGuide>
+      )}
+    </div>
   );
 }

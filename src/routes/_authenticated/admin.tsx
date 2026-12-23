@@ -210,7 +210,10 @@ function Editor() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-5 md:px-8 md:py-8">
-      <Link to="/" className="inline-flex items-center gap-2 text-sm font-medium hover:text-primary">
+      <Link
+        to="/"
+        className="inline-flex items-center gap-2 text-sm font-medium hover:text-primary"
+      >
         <ArrowLeft className="h-4 w-4" /> Trang chủ
       </Link>
 
@@ -224,7 +227,13 @@ function Editor() {
         <Button
           size="lg"
           className="rounded-xl"
-          onClick={() => setDraft({ question: "", answer: "", category: cat && isCategoryId(cat) ? cat : "con-vat" })}
+          onClick={() =>
+            setDraft({
+              question: "",
+              answer: "",
+              category: cat && isCategoryId(cat) ? cat : "con-vat",
+            })
+          }
         >
           <Plus /> Thêm câu đố
         </Button>
@@ -272,7 +281,9 @@ function Editor() {
               <p className="text-xs font-semibold tracking-wider text-primary uppercase">
                 {categoryLabel(riddle.category)}
               </p>
-              <p className="mt-1 text-base leading-relaxed whitespace-pre-line">{riddle.question}</p>
+              <p className="mt-1 text-base leading-relaxed whitespace-pre-line">
+                {riddle.question}
+              </p>
               <p className="mt-1 text-sm text-muted-foreground">
                 Đáp án: <span className="font-semibold text-foreground">{riddle.answer}</span>
               </p>
@@ -309,7 +320,12 @@ function Editor() {
       ) : null}
 
       <div className="mt-6 flex items-center justify-between gap-3">
-        <Button variant="outline" className="rounded-xl" disabled={page <= 1} onClick={() => goPage(page - 1)}>
+        <Button
+          variant="outline"
+          className="rounded-xl"
+          disabled={page <= 1}
+          onClick={() => goPage(page - 1)}
+        >
           Trang trước
         </Button>
         <p className="text-sm text-muted-foreground">
@@ -385,7 +401,10 @@ function Editor() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={toDelete !== null} onOpenChange={(open) => (open ? undefined : setToDelete(null))}>
+      <AlertDialog
+        open={toDelete !== null}
+        onOpenChange={(open) => (open ? undefined : setToDelete(null))}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Xóa câu đố này?</AlertDialogTitle>

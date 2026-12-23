@@ -1,3 +1,4 @@
+import { recordPlay } from "@/lib/play-journal";
 import { useState, useRef, useEffect, type ReactElement } from "react";
 import { Play, Pause, RotateCcw, Map, Clapperboard, Footprints, PackageOpen } from "lucide-react";
 import {
@@ -14,6 +15,9 @@ import { type FolkGame, placesLabel, activityLabel, gearLabel } from "@/lib/folk
 import { outdoorGuides } from "@/lib/outdoor-guides";
 
 function Simulation({ game }: { game: FolkGame }) {
+  useEffect(() => {
+    recordPlay(game.id);
+  }, [game.id]);
   const [diagram, setDiagram] = useState(false);
   const [paused, setPaused] = useState(
     () =>

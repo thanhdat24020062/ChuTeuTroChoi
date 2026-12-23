@@ -7,7 +7,6 @@ import {
   PackageOpen,
   CakeSlice,
   RotateCcw,
-  Shuffle,
   SlidersHorizontal,
   Check,
   ChevronDown,
@@ -16,6 +15,7 @@ import {
   ArrowDown,
   SearchX,
 } from "lucide-react";
+import { GameWheel } from "@/components/GameWheel";
 import { GameCard } from "@/components/GameCard";
 import { ChuTeuMascot } from "@/components/ChuTeuMascot";
 import { Cloud, Bamboo, Festoon, Kite, Dinh, WaveBand, Lotus } from "@/components/folk-art";
@@ -92,44 +92,22 @@ function preferences(search: Search): GameChoice {
 
 function ArrangeResults({ games }: { games: FolkGame[] }) {
   const [limit, setLimit] = useState(6);
-  const [pick, setPick] = useState<FolkGame>();
   // Show both kinds of activities without making the visitor scroll past all the board games.
   const screen = games.filter((g) => g.playPath);
   const outdoors = games.filter((g) => !g.playPath);
   const mixed = screen
     .flatMap((game, i) => (outdoors[i] ? [game, outdoors[i]!] : [game]))
     .concat(outdoors.slice(screen.length));
-  const shown = pick ? [pick] : mixed.slice(0, limit);
-  function surprise() {
-    const pool = mixed.filter((g) => g.id !== pick?.id);
-    setPick(pool[Math.floor(Math.random() * pool.length)]);
-  }
+  const shown = mixed.slice(0, limit);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="brand-wordmark text-2xl sm:text-3xl" aria-live="polite">
-          {pick ? "Chú Tễu chọn cho bạn" : games.length + " trò phù hợp"}
+          {games.length} trò phù hợp
         </h2>
-        {games.length > 1 && (
-          <button
-            onClick={surprise}
-            className="press inline-flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-nghe px-4 text-sm font-bold shadow-[0_3px_0_var(--ink)]"
-          >
-            <Shuffle size={17} />
-            {pick ? "Đổi trò khác" : "Chọn giúp mình"}
-          </button>
-        )}
+        <GameWheel games={games} />
       </div>
-      {pick && (
-        <button
-          className="mt-3 inline-flex items-center gap-1 py-2 font-semibold text-primary"
-          onClick={() => setPick(undefined)}
-        >
-          <RotateCcw size={15} />
-          Xem lại {games.length} trò
-        </button>
-      )}
-      <ul className={"mt-5 grid gap-5 " + (pick ? "max-w-lg mx-auto" : "sm:grid-cols-2")}>
+      <ul className="mt-5 grid gap-5 sm:grid-cols-2">
         {shown.map((game, i) => (
           <li
             key={game.id}
@@ -140,7 +118,7 @@ function ArrangeResults({ games }: { games: FolkGame[] }) {
           </li>
         ))}
       </ul>
-      {!pick && limit < mixed.length && (
+      {limit < mixed.length && (
         <div className="mt-7 text-center">
           <button
             className="press inline-flex min-h-12 items-center gap-2 rounded-full border-2 border-ink bg-card px-6 font-bold shadow-[0_3px_0_var(--ink)]"
@@ -163,7 +141,13 @@ function SuggestPage() {
   const selected = filters.filter((f) => search[f.key]);
   const { exact } = suggestGames(preferences(search));
   const update = (next: Search) =>
-    void navigate({ to: ".", search: next, replace: true, resetScroll: false });
+    void navigate({
+      to: ".",
+      search: next,
+      replace: true,
+      viewTransition: false,
+      resetScroll: false,
+    });
   const without = (key: Key) => {
     const next = { ...search };
     delete next[key];

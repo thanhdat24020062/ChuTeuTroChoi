@@ -505,6 +505,24 @@ export const onlineGames = FOLK_GAMES.filter(
   (game): game is FolkGame & { playPath: NonNullable<FolkGame["playPath"]> } => !!game.playPath,
 );
 
+/** Pick the winner across the full pool before filling the other five sectors. */
+export function drawGames(
+  games: FolkGame[],
+  previous?: string,
+  random: () => number = Math.random,
+) {
+  if (games.length < 2) throw new Error("The wheel requires at least two games");
+  const choices = games.filter((g) => g.id !== previous);
+  const winner = choices[Math.floor(random() * choices.length)]!;
+  const pool = games.filter((g) => g.id !== winner.id);
+  const slots: FolkGame[] = [];
+  while (pool.length && slots.length < 5)
+    slots.push(pool.splice(Math.floor(random() * pool.length), 1)[0]!);
+  const index = Math.floor(random() * (slots.length + 1));
+  slots.splice(index, 0, winner);
+  return { games: slots, index };
+}
+
 export type GameChoice = {
   players?: Range;
   place?: PlaceId;
@@ -574,4 +592,14 @@ export function placesLabel(game: FolkGame): string {
   return PLACE_OPTIONS.filter((place) => game.places.includes(place.id))
     .map((place) => place.label)
     .join(" · ");
+}
+
+export function normalizeName(s: string) {
+  return s
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replaceAll("đ", "d")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }

@@ -202,14 +202,26 @@ export function playMove(state: GameState, move: Move): { steps: Step[]; next: G
   return { steps, next: { board, scores, turn: nextPlayer, over: false } };
 }
 
-/** The computer picks the move that wins the most points right away; ties are broken at random. */
-export function chooseComputerMove(state: GameState, random: () => number = Math.random): Move | null {
+/** Random, highest immediate gain, or a one-reply lookahead. */
+export function chooseComputerMove(
+  state: GameState,
+  random: () => number = Math.random,
+  level: import("./practice").Level = "Vừa",
+): Move | null {
   const moves = legalMoves(state);
+  if (level === "Dễ") return moves[Math.floor(random() * moves.length)] ?? null;
   let best: Move[] = [];
   let bestGain = -Infinity;
   for (const move of moves) {
     const { next } = playMove(state, move);
-    const gain = next.scores[state.turn] - state.scores[state.turn];
+    let gain = next.scores[state.turn] - state.scores[state.turn];
+    if (level === "Khó") {
+      // Compare the lead after the opponent's strongest reply.
+      const lead = (s: GameState) => s.scores[state.turn] - s.scores[state.turn === 0 ? 1 : 0];
+      gain = next.over
+        ? lead(next)
+        : Math.min(...legalMoves(next).map((reply) => lead(playMove(next, reply).next)));
+    }
     if (gain > bestGain) {
       bestGain = gain;
       best = [move];

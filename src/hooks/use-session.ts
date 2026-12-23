@@ -22,7 +22,11 @@ export function useSession(): SessionInfo {
     });
 
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setInfo({ ready: true, userId: session?.user.id ?? null, email: session?.user.email ?? null });
+      setInfo({
+        ready: true,
+        userId: session?.user.id ?? null,
+        email: session?.user.email ?? null,
+      });
     });
 
     return () => {

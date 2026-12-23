@@ -1,3 +1,5 @@
+import { FOLK_GAMES } from "@/lib/folk-games";
+import { OutdoorGuide } from "@/components/OutdoorGuide";
 import { useSession } from "@/hooks/use-session";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,7 +49,7 @@ const STARTERS = [
     tone: "bg-ma/25 hover:bg-ma/40",
   },
   {
-    text: "Rồng rắn lên mây chơi như thế nào?",
+    text: "20 bạn trong lớp, 15 phút, không cần dụng cụ thì chơi gì?",
     icon: IconKite,
     tone: "bg-ho/25 hover:bg-ho/40",
   },
@@ -500,6 +502,9 @@ function Bubble({ message }: { message: { role: "user" | "assistant"; content: s
     );
   }
 
+  const games = FOLK_GAMES.filter((g) => message.content.includes(g.name + " · ")).slice(0, 3);
+  const action =
+    "press rounded-full border-2 border-ink bg-nghe px-3 py-2 text-sm font-bold hover:bg-accent";
   return (
     <div className="flex animate-rise items-start gap-2.5">
       <img
@@ -514,6 +519,21 @@ function Bubble({ message }: { message: { role: "user" | "assistant"; content: s
         <p className="mt-1 rounded-[0.45rem_1.3rem_1.3rem_1.3rem] border-2 border-ink/65 bg-card px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-card-foreground shadow-[0_3px_0_color-mix(in_oklch,var(--ink)_18%,transparent)] md:text-base">
           {message.content}
         </p>
+        {games.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {games.map((g) =>
+              g.playPath ? (
+                <Link className={action} key={g.id} to={g.playPath}>
+                  Chơi {g.name}
+                </Link>
+              ) : (
+                <OutdoorGuide key={g.id} game={g}>
+                  <button className={action}>Xem {g.name}</button>
+                </OutdoorGuide>
+              ),
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

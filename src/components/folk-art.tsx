@@ -319,7 +319,112 @@ export function DrumSun({ className }: ArtProps) {
   );
 }
 
-/* ---- The three games, drawn as things lying in the courtyard ---- */
+/** The pointer stays above the selected sector as the inner disc spins. */
+export function FestivalWheel({ names, angle }: { names: string[]; angle: number }) {
+  const sweep = 360 / names.length;
+  const paints = ["--nghe", "--jade-soft", "--ma", "--ember-soft", "--ho", "--card"];
+  return (
+    <svg viewBox="0 0 360 360" className="block w-full overflow-visible" aria-hidden>
+      <circle cx="180" cy="186" r="172" fill="var(--wood-deep)" {...INK} />
+      <circle cx="180" cy="180" r="172" fill="var(--son)" {...INK} />
+      <g className="lucky-wheel" style={{ transform: "rotate(" + angle + "deg)" }}>
+        {names.map((name, i) => {
+          const words = name.split(" "),
+            split = Math.ceil(words.length / 2);
+          return (
+            <g key={name} transform={`rotate(${i * sweep} 180 180)`}>
+              <path
+                d={`M180 180 L${polar(180, 180, 156, -90 - sweep / 2)} A156 156 0 0 1 ${polar(180, 180, 156, -90 + sweep / 2)} Z`}
+                fill={"var(" + paints[i] + ")"}
+                {...INK}
+              />
+              <text
+                x="180"
+                y="68"
+                fill="var(--ink)"
+                fontFamily="var(--font-display-family)"
+                textAnchor="middle"
+                fontSize="17.5"
+                fontWeight="800"
+              >
+                <tspan x="180">{words.slice(0, split).join(" ")}</tspan>
+                <tspan x="180" dy="20">
+                  {words.slice(split).join(" ")}
+                </tspan>
+              </text>
+              <path d="M180 102l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="var(--wood-deep)" />
+            </g>
+          );
+        })}
+        {Array.from({ length: 30 }, (_, i) => (
+          <circle
+            key={i}
+            cx="180"
+            cy="16"
+            r="4.5"
+            transform={`rotate(${i * 12} 180 180)`}
+            fill="var(--ember-soft)"
+          />
+        ))}
+      </g>
+      <circle cx="180" cy="180" r="44" fill="var(--nghe)" {...INK} />
+      <svg x="140" y="140" width="80" height="80" color="var(--son)">
+        <DrumSun />
+      </svg>
+      <path d="M162 4 Q180 -7 198 4 L180 42Z" fill="var(--nghe)" {...INK} strokeWidth="4" />
+      <circle cx="180" cy="12" r="5" fill="var(--son)" />
+    </svg>
+  );
+}
+
+export function Swallows() {
+  return (
+    <svg
+      viewBox="0 0 150 76"
+      aria-hidden
+      className="sky-birds pointer-events-none absolute left-[21%] top-3 w-24 sm:w-32"
+    >
+      {[
+        "translate(4 32) scale(.62)",
+        "translate(54 3) scale(.89)",
+        "translate(101 46) scale(.49)",
+      ].map((t) => (
+        <g key={t} transform={t}>
+          <path
+            d="M0 6Q29 6 40 23Q53 4 83 0Q60 9 47 28L60 43L42 34L25 46L36 28Q23 15 0 6Z"
+            fill="var(--ink)"
+          />
+          <path d="M37 24L45 26L42 31Z" fill="var(--son)" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
+export function MedalArt({ index, earned }: { index: number; earned: boolean }) {
+  const Icon = [IconKite, IconDrum, IconFan, IconBoard, IconPlayers, IconDinh][index] ?? IconDinh;
+  return (
+    <span
+      aria-hidden
+      className={
+        "relative inline-grid size-20 place-items-center " + (earned ? "" : "grayscale opacity-50")
+      }
+    >
+      <svg viewBox="0 0 84 90" className="absolute inset-0 size-full">
+        <path
+          d="M23 45L9 84L24 78L33 88L43 52L54 88L64 78L77 84L61 45Z"
+          fill="var(--son)"
+          {...INK}
+        />
+        <circle cx="42" cy="38" r="35" fill="var(--nghe)" {...INK} />
+        <circle cx="42" cy="38" r="29" fill="var(--card)" {...INK} strokeDasharray="3 3" />
+      </svg>
+      <Icon className="relative -top-1.5 size-9 text-ink" />
+    </span>
+  );
+}
+
+/* ---- Games in the courtyard ---- */
 
 const PEBBLE_SPOTS = [
   [-8, -6],

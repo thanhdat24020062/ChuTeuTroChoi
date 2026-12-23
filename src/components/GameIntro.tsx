@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { boardKey } from "@/lib/practice";
+import { useEffect, useState } from "react";
 import {
   ArrowDown,
   ArrowLeft,
@@ -152,6 +153,19 @@ function Example({ id }: { id: GameId }) {
 }
 
 export function GameIntro({ id }: { id: GameId }) {
+  const [resume, setResume] = useState({ two: false, computer: false });
+  useEffect(() => {
+    if (id !== "co-ganh" && id !== "o-an-quan") return;
+    function pending(key: string) {
+      try {
+        const data = JSON.parse(localStorage.getItem(key) ?? "null");
+        return Array.isArray(data?.moves) && data.moves.length > 0;
+      } catch {
+        return false;
+      }
+    }
+    setResume({ two: pending(boardKey(id, "two")), computer: pending(boardKey(id, "computer")) });
+  }, [id]);
   const game = FOLK_GAMES.find((entry) => entry.id === id)!;
   const action =
     "press flex min-h-16 items-center justify-center gap-2 rounded-2xl border-2 border-ink px-2 py-3 font-bold shadow-[0_4px_0_var(--ink)]";
@@ -200,7 +214,10 @@ export function GameIntro({ id }: { id: GameId }) {
             <Link to={game.playPath!} search={{ mode: "two" }} className={action + " bg-ma/50"}>
               <Users className="hidden shrink-0 sm:block" />
               <span>
-                Chơi với bạn<small className="block font-medium">Chung một máy</small>
+                Chơi với bạn
+                <small className="block font-medium">
+                  {resume.two ? "Tiếp tục ván chung" : "Chung một máy"}
+                </small>
               </span>
             </Link>
             <Link
@@ -210,7 +227,10 @@ export function GameIntro({ id }: { id: GameId }) {
             >
               <Bot className="hidden shrink-0 sm:block" />
               <span>
-                Chơi với máy<small className="block font-medium">Đấu với chú Tễu</small>
+                Chơi với máy
+                <small className="block font-medium">
+                  {resume.computer ? "Tiếp tục với Tễu" : "Đấu với chú Tễu"}
+                </small>
               </span>
             </Link>
           </div>

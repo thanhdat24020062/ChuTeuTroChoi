@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { FOLK_GAMES, durationLabel, playersLabel } from "./folk-games";
+import {
+  FOLK_GAMES,
+  durationLabel,
+  playersLabel,
+  normalizeName,
+  suggestGames,
+  type GameChoice,
+} from "./folk-games";
 import { outdoorGuides } from "./outdoor-guides";
 
 export const guestRequest = z
@@ -26,9 +33,39 @@ export function allowGuestRequest(now = Date.now()) {
   return ++requests <= 40;
 }
 
-const simplify = (value: string) =>
-  value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
+function suggestions(question: string) {
+  const players = question.match(/\b(\d+) (?:ban|nguoi|em|hoc sinh|tre)\b/)?.[1];
+  const minutes = question.match(/\b(\d+) phut\b/)?.[1];
+  const age = question.match(/\b(\d+) tuoi\b/)?.[1];
+  const choice: GameChoice = {};
+  if (players) choice.players = { min: Number(players), max: Number(players) };
+  else if (question.includes("mot minh")) choice.players = { min: 1, max: 1 };
+  if (age) choice.age = { min: Number(age), max: Number(age) };
+  if (/ngoai san|san truong|san nha|tren san/.test(question)) choice.place = "san";
+  else if (/trong nha|trong lop|lop hoc/.test(question)) choice.place = "trong-nha";
+  else if (/bai rong|ngoai troi/.test(question)) choice.place = "bai-rong";
+  if (/khong (?:can |co )?(?:dung cu|dao cu|do choi)/.test(question)) choice.gear = "khong";
+  if (question.includes("nhe nhang")) choice.activity = "nhe";
+  if (!minutes && !Object.keys(choice).length && !/goi y|choi gi|tro nao/.test(question)) return;
+  const matches = suggestGames(choice)
+    .exact.filter((g) => !minutes || g.minMinutes <= Number(minutes))
+    .slice(0, 3);
+  if (!matches.length)
+    return "Chú chưa tìm thấy trò vừa đủ các điều kiện này. Em thử chia nhóm nhỏ hơn hoặc đổi chỗ chơi nhé.";
+  return (
+    "Chú chọn được " +
+    matches.length +
+    " trò cho em. Thời gian dưới đây là ước tính cho mỗi trò.\n\n" +
+    matches
+      .map((g) => g.name + " · " + playersLabel(g) + " · " + durationLabel(g) + "\n" + g.blurb)
+      .join("\n\n")
+  );
+}
 const rules: Record<string, string> = {
+  "oan-tu-ti":
+    "Hai bên cùng chọn búa, kéo hoặc bao. Búa thắng kéo, kéo thắng bao, bao thắng búa. Cùng chọn một hình thì hòa. Sau 6 lượt, ai nhiều điểm hơn thắng.",
+  "tap-tam-vong":
+    "Một bên giấu viên sỏi ở tay trái hoặc tay phải. Bạn còn lại đoán đúng thì được một điểm, đoán sai thì người giấu được điểm. Đổi vai mỗi lượt và so điểm sau 6 lượt.",
   "o-an-quan":
     "Em chọn một ô dân bên mình, bốc hết sỏi và rải mỗi ô một viên theo hướng đã chọn. Ô kế còn dân thì bốc tiếp, gặp ô quan có quân thì dừng. Nếu ô kế trống, em ăn quân ở ô sau, trừ quan chưa đủ 5 dân. Khi hết cả hai quan, ai nhiều điểm hơn thắng. Một quan được 10 điểm, mỗi dân được 1 điểm.",
   "co-ganh":
@@ -38,11 +75,12 @@ const rules: Record<string, string> = {
 };
 
 export function guideReply({ message, history }: z.infer<typeof guestRequest>) {
-  const question = simplify(message);
-  const find = (text: string) => FOLK_GAMES.find((g) => text.includes(simplify(g.name)));
+  const question = normalizeName(message);
+  const find = (text: string) =>
+    FOLK_GAMES.find((g) => (" " + text + " ").includes(" " + normalizeName(g.name) + " "));
   const game =
     find(question) ??
-    (/ganh|chet/.test(question)
+    (/\b(?:ganh|chet)\b/.test(question)
       ? find("co ganh")
       : question.includes("cau do")
         ? find("cau do")
@@ -52,14 +90,15 @@ export function guideReply({ message, history }: z.infer<typeof guestRequest>) {
           .slice()
           .reverse()
           .filter((m) => m.role === "user")
-          .map((m) => find(simplify(m.content)))
+          .map((m) => find(normalizeName(m.content)))
           .find(Boolean)
       : undefined);
   const source = "📖 Từ kho hướng dẫn · AI đang tạm nghỉ\n\n";
   if (!game)
     return (
       source +
-      "Chào em! Chú có thể tra luật của các trò trong kho. Em thử hỏi “Ô ăn quan chơi thế nào?” hoặc “Kéo co cần mấy bạn?” nhé."
+      (suggestions(question) ??
+        "Chào em! Chú có thể tra luật của các trò trong kho. Em thử hỏi “Ô ăn quan chơi thế nào?” hoặc “Kéo co cần mấy bạn?” nhé.")
     );
   const guide = outdoorGuides[game.id];
   return (

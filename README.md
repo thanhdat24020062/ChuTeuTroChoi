@@ -1,29 +1,37 @@
-# Welcome to your Lovable project
+# Chú Tễu AI · Sân đình tuổi thơ
 
-This project was built with [Lovable](https://lovable.dev).
+[Chơi thử trên bản công khai](https://chu-teu-san-dinh-tuoi-tho.workspace-206903.chatgpt.site) · [Kho trò chơi](https://chu-teu-san-dinh-tuoi-tho.workspace-206903.chatgpt.site/kho-tro-choi) · [Hỏi Chú Tễu](https://chu-teu-san-dinh-tuoi-tho.workspace-206903.chatgpt.site/app)
 
-## Build with Lovable
+Cùng tìm hiểu 29 trò chơi dân gian Việt Nam qua tranh minh họa, hoạt ảnh và ví dụ từng bước.
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+- Chơi Ô ăn quan, Cờ gánh, Câu đố dân gian, Oẳn tù tì và Tập tầm vông ngay trên trình duyệt. Hai người chơi chung thiết bị hoặc một người đấu với máy.
+- Xem cách tổ chức 24 trò ngoài đời. Lọc theo nhóm tuổi, số người, địa điểm, vận động và dụng cụ. Tìm không dấu hoặc quay chọn trò trong nhóm phù hợp.
+- Mở sổ tay để xem sáu huy hiệu, các trò yêu thích và những trò vừa thử. Với Ô ăn quan và Cờ gánh, chọn độ khó, xem gợi ý, đi lại hoặc mở lại ván theo từng chế độ.
+- Hỏi Chú Tễu khi chưa đăng nhập. Nếu dịch vụ AI không sẵn sàng, chế độ khách có thể tra luật và gợi ý từ kho có sẵn. Thử hỏi “20 bạn trong lớp, 15 phút, không cần dụng cụ thì chơi gì?”
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+Sổ tay và ván đang chơi lưu trong `localStorage` của trình duyệt hiện tại. Người dùng chung trình duyệt sẽ thấy cùng dữ liệu. Xóa dữ liệu trang sẽ xóa các mục này.
 
-## Development
+## Chạy trên máy
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Cài Node.js 22.12 trở lên và Bun 1.3. Dự án dùng React, TypeScript, TanStack Start, Vite và Supabase.
+
+1. Chạy `bun install --frozen-lockfile`.
+2. Tạo `.env` từ cấu hình của dự án Lovable. Trình duyệt cần `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY`. Máy chủ đọc `SUPABASE_URL` và `SUPABASE_PUBLISHABLE_KEY` để tải câu đố và xác thực. Cấu hình `LOVABLE_API_KEY` trong môi trường máy chủ để gọi mô hình qua Lovable AI Gateway.
+3. Chạy `node --env-file=.env node_modules/vite/bin/vite.js dev` rồi mở địa chỉ Vite in ra.
+
+Chỉ dùng khóa công khai cho biến có tiền tố `VITE_`. Giữ bí mật máy chủ ngoài mã nguồn và Git.
+
+## Kiểm tra trước khi phát hành
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun run lint
+bunx tsc --noEmit
+bun run test
+bun run build
 ```
 
-## Built with
+Luật chơi và tính điểm nằm trong `src/lib`. Các trang trong `src/routes` hiển thị từng bước từ luật chơi. Tranh SVG nằm ở `src/components/folk-art.tsx`, âm thanh ở `src/lib/sound.ts`. Xem [quy ước dự án](AGENTS.md) trước khi sửa mã do Lovable quản lý.
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+## Phát hành và nội dung tiếp theo
+
+Nhánh `main` đồng bộ với Lovable. Bản Sites công khai được phát hành riêng cho khách và ẩn lối vào phần đăng nhập giáo viên. Khi có tài khoản giáo viên được phân quyền, cần kiểm tra luồng quản trị và lịch sử trò chuyện sau đăng nhập. Phần giải thích từng đáp án câu đố còn cần nội dung do giáo viên biên soạn.

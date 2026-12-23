@@ -1,4 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useBoardSession } from "@/hooks/use-board-session";
+import { BoardTools } from "@/components/BoardTools";
+import * as rules from "@/lib/oanquan";
+import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ArrowDown,
@@ -14,7 +17,7 @@ import { ScoreBurst } from "@/components/ScoreBurst";
 import { Confetti } from "@/components/Confetti";
 import { GameIntro } from "@/components/GameIntro";
 import { boardSearch, type BoardMode as Mode } from "@/lib/folk-games";
-import { GameFacts } from "@/components/GameFacts";
+import { BoardHeader, type Speed } from "@/components/BoardHeader";
 import { Button } from "@/components/ui/button";
 import { playSound } from "@/lib/sound";
 import {
@@ -29,7 +32,6 @@ import {
   CELL_COUNT,
   cellsOf,
   chooseComputerMove,
-  createGame,
   isQuanCell,
   ownerOf,
   playMove,
@@ -63,11 +65,9 @@ export const Route = createFileRoute("/o-an-quan")({
   component: OAnQuan,
 });
 
-type Speed = "slow" | "normal" | "fast";
 type Animation = { steps: Step[]; next: GameState; index: number };
 
 const SPEED_MS: Record<Speed, number> = { slow: 1300, normal: 800, fast: 400 };
-const SPEED_LABEL: Record<Speed, string> = { slow: "Chậm", normal: "Vừa", fast: "Nhanh" };
 
 // Where each of the 12 cells sits. Phones: a tall board, quan cells at the top and bottom,
 // player 1 in the left column. Wider screens: a long board, quan cells at the ends,
@@ -145,8 +145,10 @@ function OAnQuan() {
 }
 
 function BoardGame({ mode }: { mode: Mode }) {
-  const [game, setGame] = useState<GameState>(() => createGame());
-  const [speed, setSpeed] = useState<Speed>("slow");
+  const { game, loaded, level, setLevel, remember, finish, rewind, hasMoves, saved } =
+    useBoardSession("o-an-quan", mode, rules);
+  const [tip, setTip] = useState<rules.Move | null>(null);
+  const [speed, setSpeed] = useState<Speed>("normal");
   const [selected, setSelected] = useState<number | null>(null);
   const [animation, setAnimation] = useState<Animation | null>(null);
 
@@ -155,7 +157,7 @@ function BoardGame({ mode }: { mode: Mode }) {
   const scores = step ? step.scores : game.scores;
   const busy = animation !== null;
   const computerTurn = mode === "computer" && game.turn === 1 && !game.over;
-  const canChoose = !busy && !game.over && !computerTurn;
+  const canChoose = loaded && !busy && !game.over && !computerTurn;
 
   // On the board, "first" is left (wide screens) or up (phones).
   const firstDir: Dir = game.turn === 0 ? -1 : 1;
@@ -164,10 +166,12 @@ function BoardGame({ mode }: { mode: Mode }) {
   const start = useCallback(
     (cell: number, dir: Dir) => {
       const { steps, next } = playMove(game, { cell, dir });
+      remember({ cell, dir });
+      setTip(null);
       setSelected(null);
       setAnimation({ steps, next, index: 0 });
     },
-    [game],
+    [game, remember],
   );
 
   // Play the move one step at a time so everyone can follow it.
@@ -177,22 +181,22 @@ function BoardGame({ mode }: { mode: Mode }) {
       if (animation.index + 1 < animation.steps.length) {
         setAnimation({ ...animation, index: animation.index + 1 });
       } else {
-        setGame(animation.next);
+        finish(animation.next, animation.next.over);
         setAnimation(null);
       }
     }, SPEED_MS[speed]);
     return () => window.clearTimeout(timer);
-  }, [animation, speed]);
+  }, [animation, speed, finish]);
 
   // The computer waits a moment before it moves.
   useEffect(() => {
     if (!computerTurn || busy) return;
     const timer = window.setTimeout(() => {
-      const move = chooseComputerMove(game);
+      const move = chooseComputerMove(game, Math.random, level);
       if (move) start(move.cell, move.dir);
     }, 1400);
     return () => window.clearTimeout(timer);
-  }, [busy, computerTurn, game, start]);
+  }, [busy, computerTurn, game, start, level]);
 
   // Each step has its own sound: pebbles clicking, a drum for a capture, a fanfare at the end.
   useEffect(() => {
@@ -211,12 +215,19 @@ function BoardGame({ mode }: { mode: Mode }) {
     return null;
   };
 
-  const reset = () => {
-    setGame(createGame());
+  const reset = (fresh = true) => {
+    rewind(fresh);
+    setTip(null);
     setSelected(null);
     setAnimation(null);
   };
 
+  function suggest() {
+    const move = chooseComputerMove(game, () => 0, "Khó");
+    if (!move) return;
+    setTip(move);
+    setSelected(move.cell);
+  }
   const turnPlayer: Player = step ? step.player : game.turn;
   let caption: string;
   if (step) {
@@ -229,81 +240,49 @@ function BoardGame({ mode }: { mode: Mode }) {
         : `Hết ván: ${playerName(a > b ? 0 : 1, mode)} thắng ${Math.max(a, b)} – ${Math.min(a, b)}!`;
   } else if (computerTurn) {
     caption = "Chú Tễu đang nghĩ nước đi…";
+  } else if (tip) {
+    const gain = playMove(game, tip).next.scores[game.turn] - game.scores[game.turn];
+    caption =
+      "Tễu gợi ý ô " +
+      cellNumber(tip.cell) +
+      ". Chọn hướng có ngôi sao" +
+      (gain > 0 ? " để ghi " + gain + " điểm." : " để mở đường cho lượt sau.");
   } else if (selected !== null) {
     caption = `Đã chọn ô ${cellNumber(selected)}. Bây giờ chọn hướng rải quân.`;
   } else {
     caption = `Lượt của ${playerName(game.turn, mode)}: chạm vào một ô có quân ở hàng của mình.`;
   }
 
-  const toggle = (active: boolean) =>
-    active
-      ? "rounded-full bg-foreground px-3.5 py-1.5 text-sm font-semibold text-background"
-      : "rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground";
-
   return (
     <main className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-7xl flex-col px-3 py-4 md:px-8 md:py-6">
       <Confetti burst={game.over && !busy ? 1 : 0} />
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-4">
-          <Link
-            to="/kho-tro-choi"
-            className="inline-flex items-center gap-2 text-sm font-medium hover:text-primary"
-          >
-            <ArrowLeft className="h-4 w-4" /> Kho trò chơi
-          </Link>
-          <h1 className="wood-sign text-2xl md:text-3xl">Ô ăn quan</h1>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Kiểu chơi"
-            className="flex rounded-full border-2 border-ink bg-card p-1"
-          >
-            <Link
-              to="/o-an-quan"
-              replace
-              search={{ mode: "two" }}
-              className={toggle(mode === "two")}
-            >
-              Hai người
-            </Link>
-            <Link
-              to="/o-an-quan"
-              replace
-              search={{ mode: "computer" }}
-              className={toggle(mode === "computer")}
-            >
-              Đấu với chú Tễu
-            </Link>
-          </div>
-
-          <div
-            role="group"
-            aria-label="Tốc độ rải quân"
-            className="flex rounded-full border-2 border-ink bg-card p-1"
-          >
-            {(["slow", "normal", "fast"] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                className={toggle(speed === value)}
-                onClick={() => setSpeed(value)}
-              >
-                {SPEED_LABEL[value]}
-              </button>
-            ))}
-          </div>
-
-          <HowToPlay />
-
-          <Button variant="outline" className="rounded-full" onClick={() => reset()}>
-            <RotateCcw /> Ván mới
-          </Button>
-        </div>
-      </header>
-
-      <GameFacts gameId="o-an-quan" />
+      <BoardHeader
+        title="Ô ăn quan"
+        id="o-an-quan"
+        mode={mode}
+        speed={speed}
+        setSpeed={setSpeed}
+        confirmReset={hasMoves && !game.over}
+        reset={() => reset()}
+      >
+        <HowToPlay />
+      </BoardHeader>
+      {!game.over && (
+        <BoardTools
+          mode={mode}
+          level={level}
+          setLevel={setLevel}
+          canChoose={canChoose}
+          canUndo={hasMoves}
+          saved={saved}
+          busy={busy}
+          onHint={suggest}
+          onUndo={() => reset(false)}
+          onSkip={() => {
+            if (animation) setAnimation({ ...animation, index: animation.steps.length - 1 });
+          }}
+        />
+      )}
 
       <section className="sticky top-16 z-10 -mx-3 mt-3 border-b-2 border-dashed border-ink/30 bg-background px-3 py-3 md:-mx-8 md:px-8">
         <div className="grid grid-cols-2 gap-2 md:gap-4">
@@ -364,6 +343,7 @@ function BoardGame({ mode }: { mode: Mode }) {
               className="h-14 rounded-2xl text-base md:text-lg"
               onClick={() => start(selected, firstDir)}
             >
+              {tip?.dir === firstDir && <span className="text-xl text-nghe">★</span>}
               <ArrowUp className="md:hidden" />
               <ArrowLeft className="hidden md:block" />
               <span className="md:hidden">Rải lên trên</span>
@@ -376,6 +356,7 @@ function BoardGame({ mode }: { mode: Mode }) {
             >
               <span className="md:hidden">Rải xuống dưới</span>
               <span className="hidden md:inline">Rải sang phải</span>
+              {tip?.dir === secondDir && <span className="text-xl text-nghe">★</span>}
               <ArrowDown className="md:hidden" />
               <ArrowRight className="hidden md:block" />
             </Button>
@@ -410,7 +391,10 @@ function BoardGame({ mode }: { mode: Mode }) {
               selected={selected === index}
               hint={hintFor(index)}
               selectable={canChoose && ownerOf(index) === game.turn && cell.dan > 0}
-              onSelect={() => setSelected(selected === index ? null : index)}
+              onSelect={() => {
+                setTip(null);
+                setSelected(selected === index ? null : index);
+              }}
             />
           ))}
         </div>
