@@ -35,3 +35,8 @@ use the editor.
 - Editing rights are a role in `public.user_roles`, checked with `has_role` both in RLS and in each admin server function. Why: page guards alone do not protect data.
 - Game rules live as pure functions in `src/lib` (no React), returning a list of steps the page animates. Why: rules stay testable and the animation speed stays a UI concern.
 - Illustrations are inline SVG components in `src/components/folk-art.tsx` coloured only by design tokens, and interaction sounds are synthesised in `src/lib/sound.ts`. Why: one drawing hand across the app, no image or audio files to load on slow phones.
+
+## Continuing Chú Tễu work
+
+- Compare each new brief with the current implementation and `docs/TEU-NEXT.md`. Extend working features and preserve the existing interactions, game modes, links, and artwork. Adapt outdated assumptions in a brief to the current project. Follow any explicit new direction from the user.
+- After each verified application change, update the existing public Sites demo at https://chu-teu-san-dinh-tuoi-tho.workspace-206903.chatgpt.site unless the user requests otherwise. Follow the Sites skill and the demo notes in `docs/TEU-NEXT.md`. Preserve demo-specific behavior, do not expose secrets, and report the actual deployment result. Demo publication does not require a GitHub push.

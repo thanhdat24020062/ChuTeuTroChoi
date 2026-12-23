@@ -15,12 +15,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { ChuTeuMascot } from "@/components/ChuTeuMascot";
 import {
   Cloud,
+  VillageView,
   Dinh,
   IconBoard,
   IconDinh,
   IconFan,
   IconKite,
-  WaveBand,
 } from "@/components/folk-art";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,17 +45,17 @@ const STARTERS = [
   {
     text: "Giải thích luật chơi Ô ăn quan thật dễ hiểu",
     icon: IconBoard,
-    tone: "bg-nghe/35 hover:bg-nghe/55",
+    tone: "bg-[color-mix(in_oklch,var(--nghe)_26%,var(--card))] hover:bg-nghe",
   },
   {
     text: "Trong Cờ gánh, “gánh” và “chẹt” khác nhau thế nào?",
     icon: IconFan,
-    tone: "bg-ma/25 hover:bg-ma/40",
+    tone: "bg-[color-mix(in_oklch,var(--ma)_22%,var(--card))] hover:bg-ma",
   },
   {
     text: "20 bạn trong lớp, 15 phút, không cần dụng cụ thì chơi gì?",
     icon: IconKite,
-    tone: "bg-ho/25 hover:bg-ho/40",
+    tone: "bg-jade-soft hover:bg-ho",
   },
 ] as const;
 
@@ -308,10 +308,21 @@ function Conversation({ userId, dock }: { userId: string | null; dock: Dock | un
     <Wrapper
       className={
         dock
-          ? "relative flex size-full flex-col"
-          : "relative mx-auto flex h-[calc(100dvh-4rem)] w-full max-w-6xl flex-col overflow-hidden px-3 py-3 md:px-6 md:py-5"
+          ? "relative isolate flex size-full flex-col"
+          : "relative isolate mx-auto flex h-[calc(100dvh-4rem)] w-full max-w-6xl flex-col overflow-hidden px-3 py-3 md:px-6 md:py-5"
       }
     >
+      {(dock || messages.length > 0 || streaming) && (
+        <div
+          className={cn(
+            "pointer-events-none absolute inset-0 -z-10 overflow-hidden",
+            dock ? "top-14 bottom-16" : "my-3 rounded-3xl",
+            (messages.length > 0 || streaming) && "opacity-35",
+          )}
+        >
+          <VillageView place="chat" />
+        </div>
+      )}
       {dock ? (
         <header className="flex shrink-0 items-center border-b-2 border-ink bg-nghe px-2 py-2 text-ink">
           <div
@@ -486,14 +497,12 @@ function Conversation({ userId, dock }: { userId: string | null; dock: Dock | un
         )}
       >
         {messages.length === 0 && !streaming && dock ? (
-          <div className="relative mx-auto flex min-h-full max-w-md flex-col justify-center gap-3 px-2">
-            <Cloud className="pointer-events-none absolute top-1 left-1 w-20 animate-cloud opacity-50" />
-            <IconKite className="pointer-events-none absolute top-0 right-3 size-10 animate-kite text-primary" />
-            <div className="relative mx-auto w-24">
+          <div className="relative mx-auto flex min-h-full max-w-md flex-col justify-center gap-2 px-2">
+            <div className="relative mx-auto w-[clamp(4rem,10dvh,6rem)]">
               <Dinh className="absolute bottom-0 left-1/2 w-40 max-w-none -translate-x-1/2" />
               <ChuTeuMascot message={null} className="relative w-full" />
             </div>
-            <div className="text-center">
+            <div className="mx-auto rounded-2xl bg-card/85 px-3 py-1 text-center">
               <h3 className="brand-wordmark text-2xl text-primary">Chú Tễu nghe đây!</h3>
               <p className="mt-1 text-sm">
                 {game
@@ -515,11 +524,8 @@ function Conversation({ userId, dock }: { userId: string | null; dock: Dock | un
             </div>
           </div>
         ) : messages.length === 0 && !streaming ? (
-          <div className="paper-card relative flex min-h-full flex-col justify-center overflow-hidden bg-card/90 p-5 md:p-8">
-            <Cloud className="pointer-events-none absolute top-4 left-[6%] w-20 animate-cloud opacity-50 md:w-28" />
-            <IconKite className="pointer-events-none absolute top-5 right-5 size-10 origin-top animate-kite text-primary md:size-14" />
-            <WaveBand className="pointer-events-none absolute right-0 bottom-1 left-0 opacity-45" />
-
+          <div className="chat-welcome paper-card relative isolate flex min-h-full flex-col justify-center overflow-hidden p-4 pb-14 md:p-8 md:pb-16">
+            <VillageView place="chat" />
             <div className="relative grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_14rem] md:gap-10">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">

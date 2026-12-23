@@ -1,8 +1,9 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { SoundToggle } from "./SoundToggle";
+import { useEffect } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 
-import { IconBoard, IconDinh, IconDrum, IconKite } from "@/components/folk-art";
-import { isSoundOn, playSound, setSoundOn, subscribeSound } from "@/lib/sound";
+import { IconBoard, IconDinh, IconKite } from "@/components/folk-art";
+import { playSound, mountMusic, softenMusic } from "@/lib/sound";
 import { onlineGames } from "@/lib/folk-games";
 import { cn } from "@/lib/utils";
 
@@ -14,10 +15,10 @@ const linkClass = (active: boolean) =>
       : "border-transparent text-muted-foreground hover:bg-accent/60 hover:text-foreground",
   );
 
-function SoundToggle() {
-  const on = useSyncExternalStore(subscribeSound, isSoundOn, () => true);
-
-  // A soft wooden tick whenever a child presses a button or a link.
+/** The bar at the top of every page: chú Tễu's logo, the main sections and the sound switch. */
+export function SiteNav() {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  useEffect(mountMusic, []);
   useEffect(() => {
     const onPress = (event: PointerEvent) => {
       if (event.target instanceof Element && event.target.closest("button, a")) playSound("tick");
@@ -25,30 +26,9 @@ function SoundToggle() {
     document.addEventListener("pointerdown", onPress);
     return () => document.removeEventListener("pointerdown", onPress);
   }, []);
-
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      aria-label={on ? "Âm thanh đang bật. Bấm để tắt." : "Âm thanh đang tắt. Bấm để bật."}
-      title={on ? "Tắt âm thanh" : "Bật âm thanh"}
-      onClick={() => {
-        setSoundOn(!on);
-        if (!on) playSound("trong");
-      }}
-      className={cn(
-        "press flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-ink shadow-[0_2px_0_var(--ink)]",
-        on ? "bg-card text-ink" : "bg-muted text-muted-foreground",
-      )}
-    >
-      <IconDrum className="size-5" muted={!on} />
-    </button>
-  );
-}
-
-/** The bar at the top of every page: chú Tễu's logo, the main sections and the sound switch. */
-export function SiteNav() {
-  const pathname = useLocation({ select: (location) => location.pathname });
+  useEffect(() => {
+    softenMusic(onlineGames.some((g) => g.playPath === pathname));
+  }, [pathname]);
   const current = (active: boolean) => (active ? ("page" as const) : undefined);
 
   const onHome = pathname === "/";
@@ -62,7 +42,7 @@ export function SiteNav() {
         <Link
           to="/"
           aria-label="Chú Tễu AI — về trang chủ"
-          className="teu-nav-logo press hidden min-[360px]:block shrink-0 rounded-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
+          className="teu-nav-logo press hidden min-[410px]:block shrink-0 rounded-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
         >
           <img
             src="/favicon.png"

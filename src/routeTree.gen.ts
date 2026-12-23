@@ -12,13 +12,19 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AppRouteImport } from './routes/app'
+import { Route as BanBiRouteImport } from './routes/ban-bi'
+import { Route as BanDoRouteImport } from './routes/ban-do'
 import { Route as CauDoRouteImport } from './routes/cau-do'
 import { Route as CoGanhRouteImport } from './routes/co-ganh'
+import { Route as DanhQuayRouteImport } from './routes/danh-quay'
 import { Route as GoiYTroChoiRouteImport } from './routes/goi-y-tro-choi'
 import { Route as KhoTroChoiRouteImport } from './routes/kho-tro-choi'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as NemConRouteImport } from './routes/nem-con'
+import { Route as NhayLoCoRouteImport } from './routes/nhay-lo-co'
 import { Route as OAnQuanRouteImport } from './routes/o-an-quan'
 import { Route as OanTuTiRouteImport } from './routes/oan-tu-ti'
+import { Route as RongRanLenMayRouteImport } from './routes/rong-ran-len-may'
 import { Route as TapTamVongRouteImport } from './routes/tap-tam-vong'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
@@ -37,6 +43,16 @@ const AppRoute = AppRouteImport.update({
   path: '/app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BanBiRoute = BanBiRouteImport.update({
+  id: '/ban-bi',
+  path: '/ban-bi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BanDoRoute = BanDoRouteImport.update({
+  id: '/ban-do',
+  path: '/ban-do',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CauDoRoute = CauDoRouteImport.update({
   id: '/cau-do',
   path: '/cau-do',
@@ -45,6 +61,11 @@ const CauDoRoute = CauDoRouteImport.update({
 const CoGanhRoute = CoGanhRouteImport.update({
   id: '/co-ganh',
   path: '/co-ganh',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DanhQuayRoute = DanhQuayRouteImport.update({
+  id: '/danh-quay',
+  path: '/danh-quay',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GoiYTroChoiRoute = GoiYTroChoiRouteImport.update({
@@ -62,6 +83,16 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NemConRoute = NemConRouteImport.update({
+  id: '/nem-con',
+  path: '/nem-con',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NhayLoCoRoute = NhayLoCoRouteImport.update({
+  id: '/nhay-lo-co',
+  path: '/nhay-lo-co',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OAnQuanRoute = OAnQuanRouteImport.update({
   id: '/o-an-quan',
   path: '/o-an-quan',
@@ -70,6 +101,11 @@ const OAnQuanRoute = OAnQuanRouteImport.update({
 const OanTuTiRoute = OanTuTiRouteImport.update({
   id: '/oan-tu-ti',
   path: '/oan-tu-ti',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RongRanLenMayRoute = RongRanLenMayRouteImport.update({
+  id: '/rong-ran-len-may',
+  path: '/rong-ran-len-may',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TapTamVongRoute = TapTamVongRouteImport.update({
@@ -91,13 +127,19 @@ const ApiChatRoute = ApiChatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRoute
+  '/ban-bi': typeof BanBiRoute
+  '/ban-do': typeof BanDoRoute
   '/cau-do': typeof CauDoRoute
   '/co-ganh': typeof CoGanhRoute
+  '/danh-quay': typeof DanhQuayRoute
   '/goi-y-tro-choi': typeof GoiYTroChoiRoute
   '/kho-tro-choi': typeof KhoTroChoiRoute
   '/login': typeof LoginRoute
+  '/nem-con': typeof NemConRoute
+  '/nhay-lo-co': typeof NhayLoCoRoute
   '/o-an-quan': typeof OAnQuanRoute
   '/oan-tu-ti': typeof OanTuTiRoute
+  '/rong-ran-len-may': typeof RongRanLenMayRoute
   '/tap-tam-vong': typeof TapTamVongRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/api/chat': typeof ApiChatRoute
@@ -105,13 +147,19 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/app': typeof AppRoute
+  '/ban-bi': typeof BanBiRoute
+  '/ban-do': typeof BanDoRoute
   '/cau-do': typeof CauDoRoute
   '/co-ganh': typeof CoGanhRoute
+  '/danh-quay': typeof DanhQuayRoute
   '/goi-y-tro-choi': typeof GoiYTroChoiRoute
   '/kho-tro-choi': typeof KhoTroChoiRoute
   '/login': typeof LoginRoute
+  '/nem-con': typeof NemConRoute
+  '/nhay-lo-co': typeof NhayLoCoRoute
   '/o-an-quan': typeof OAnQuanRoute
   '/oan-tu-ti': typeof OanTuTiRoute
+  '/rong-ran-len-may': typeof RongRanLenMayRoute
   '/tap-tam-vong': typeof TapTamVongRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/api/chat': typeof ApiChatRoute
@@ -121,13 +169,19 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/app': typeof AppRoute
+  '/ban-bi': typeof BanBiRoute
+  '/ban-do': typeof BanDoRoute
   '/cau-do': typeof CauDoRoute
   '/co-ganh': typeof CoGanhRoute
+  '/danh-quay': typeof DanhQuayRoute
   '/goi-y-tro-choi': typeof GoiYTroChoiRoute
   '/kho-tro-choi': typeof KhoTroChoiRoute
   '/login': typeof LoginRoute
+  '/nem-con': typeof NemConRoute
+  '/nhay-lo-co': typeof NhayLoCoRoute
   '/o-an-quan': typeof OAnQuanRoute
   '/oan-tu-ti': typeof OanTuTiRoute
+  '/rong-ran-len-may': typeof RongRanLenMayRoute
   '/tap-tam-vong': typeof TapTamVongRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/api/chat': typeof ApiChatRoute
@@ -137,13 +191,19 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/app'
+    | '/ban-bi'
+    | '/ban-do'
     | '/cau-do'
     | '/co-ganh'
+    | '/danh-quay'
     | '/goi-y-tro-choi'
     | '/kho-tro-choi'
     | '/login'
+    | '/nem-con'
+    | '/nhay-lo-co'
     | '/o-an-quan'
     | '/oan-tu-ti'
+    | '/rong-ran-len-may'
     | '/tap-tam-vong'
     | '/admin'
     | '/api/chat'
@@ -151,13 +211,19 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/app'
+    | '/ban-bi'
+    | '/ban-do'
     | '/cau-do'
     | '/co-ganh'
+    | '/danh-quay'
     | '/goi-y-tro-choi'
     | '/kho-tro-choi'
     | '/login'
+    | '/nem-con'
+    | '/nhay-lo-co'
     | '/o-an-quan'
     | '/oan-tu-ti'
+    | '/rong-ran-len-may'
     | '/tap-tam-vong'
     | '/admin'
     | '/api/chat'
@@ -166,13 +232,19 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/app'
+    | '/ban-bi'
+    | '/ban-do'
     | '/cau-do'
     | '/co-ganh'
+    | '/danh-quay'
     | '/goi-y-tro-choi'
     | '/kho-tro-choi'
     | '/login'
+    | '/nem-con'
+    | '/nhay-lo-co'
     | '/o-an-quan'
     | '/oan-tu-ti'
+    | '/rong-ran-len-may'
     | '/tap-tam-vong'
     | '/_authenticated/admin'
     | '/api/chat'
@@ -182,13 +254,19 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AppRoute: typeof AppRoute
+  BanBiRoute: typeof BanBiRoute
+  BanDoRoute: typeof BanDoRoute
   CauDoRoute: typeof CauDoRoute
   CoGanhRoute: typeof CoGanhRoute
+  DanhQuayRoute: typeof DanhQuayRoute
   GoiYTroChoiRoute: typeof GoiYTroChoiRoute
   KhoTroChoiRoute: typeof KhoTroChoiRoute
   LoginRoute: typeof LoginRoute
+  NemConRoute: typeof NemConRoute
+  NhayLoCoRoute: typeof NhayLoCoRoute
   OAnQuanRoute: typeof OAnQuanRoute
   OanTuTiRoute: typeof OanTuTiRoute
+  RongRanLenMayRoute: typeof RongRanLenMayRoute
   TapTamVongRoute: typeof TapTamVongRoute
   ApiChatRoute: typeof ApiChatRoute
 }
@@ -216,6 +294,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ban-bi': {
+      id: '/ban-bi'
+      path: '/ban-bi'
+      fullPath: '/ban-bi'
+      preLoaderRoute: typeof BanBiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ban-do': {
+      id: '/ban-do'
+      path: '/ban-do'
+      fullPath: '/ban-do'
+      preLoaderRoute: typeof BanDoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cau-do': {
       id: '/cau-do'
       path: '/cau-do'
@@ -228,6 +320,13 @@ declare module '@tanstack/react-router' {
       path: '/co-ganh'
       fullPath: '/co-ganh'
       preLoaderRoute: typeof CoGanhRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/danh-quay': {
+      id: '/danh-quay'
+      path: '/danh-quay'
+      fullPath: '/danh-quay'
+      preLoaderRoute: typeof DanhQuayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/goi-y-tro-choi': {
@@ -251,6 +350,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/nem-con': {
+      id: '/nem-con'
+      path: '/nem-con'
+      fullPath: '/nem-con'
+      preLoaderRoute: typeof NemConRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nhay-lo-co': {
+      id: '/nhay-lo-co'
+      path: '/nhay-lo-co'
+      fullPath: '/nhay-lo-co'
+      preLoaderRoute: typeof NhayLoCoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/o-an-quan': {
       id: '/o-an-quan'
       path: '/o-an-quan'
@@ -263,6 +376,13 @@ declare module '@tanstack/react-router' {
       path: '/oan-tu-ti'
       fullPath: '/oan-tu-ti'
       preLoaderRoute: typeof OanTuTiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rong-ran-len-may': {
+      id: '/rong-ran-len-may'
+      path: '/rong-ran-len-may'
+      fullPath: '/rong-ran-len-may'
+      preLoaderRoute: typeof RongRanLenMayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tap-tam-vong': {
@@ -304,13 +424,19 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AppRoute: AppRoute,
+  BanBiRoute: BanBiRoute,
+  BanDoRoute: BanDoRoute,
   CauDoRoute: CauDoRoute,
   CoGanhRoute: CoGanhRoute,
+  DanhQuayRoute: DanhQuayRoute,
   GoiYTroChoiRoute: GoiYTroChoiRoute,
   KhoTroChoiRoute: KhoTroChoiRoute,
   LoginRoute: LoginRoute,
+  NemConRoute: NemConRoute,
+  NhayLoCoRoute: NhayLoCoRoute,
   OAnQuanRoute: OAnQuanRoute,
   OanTuTiRoute: OanTuTiRoute,
+  RongRanLenMayRoute: RongRanLenMayRoute,
   TapTamVongRoute: TapTamVongRoute,
   ApiChatRoute: ApiChatRoute,
 }

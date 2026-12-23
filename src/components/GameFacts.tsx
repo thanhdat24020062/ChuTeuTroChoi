@@ -1,18 +1,27 @@
 import { IconAge, IconClock, IconPlayers } from "@/components/folk-art";
-import { ageLabel, durationLabel, FOLK_GAMES, playersLabel } from "@/lib/folk-games";
+import { ageLabel, durationLabel, FOLK_GAMES, asScreen, playersLabel } from "@/lib/folk-games";
 import { cn } from "@/lib/utils";
 
 const TONES = ["bg-nghe/35", "bg-ma/25", "bg-ho/25"] as const;
 
 /** Three quick facts, read before starting a game. The times are suggestions, never a countdown. */
-export function GameFacts({ gameId, compact = false }: { gameId: string; compact?: boolean }) {
-  const game = FOLK_GAMES.find((entry) => entry.id === gameId);
-  if (!game) return null;
+export function GameFacts({
+  gameId,
+  compact = false,
+  outdoor = false,
+}: {
+  gameId: string;
+  compact?: boolean;
+  outdoor?: boolean;
+}) {
+  const entry = FOLK_GAMES.find((entry) => entry.id === gameId);
+  if (!entry) return null;
+  const game = outdoor ? entry : asScreen(entry);
 
   const facts = [
     {
       label: "Người chơi",
-      value: game.playPath ? "1–2 người" : playersLabel(game),
+      value: game.playPath && !outdoor ? "1–2 người" : playersLabel(game),
       icon: IconPlayers,
     },
     { label: "Độ tuổi", value: ageLabel(game), icon: IconAge },

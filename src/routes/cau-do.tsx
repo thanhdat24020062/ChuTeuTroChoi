@@ -1,10 +1,12 @@
-import { recordPlay } from "@/lib/play-journal";
+import { createMatch, recordPlay } from "@/lib/play-journal";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Check, X } from "lucide-react";
 
-import { ChuTeuMascot } from "@/components/ChuTeuMascot";
+import { TeuFeedback } from "@/components/TeuFeedback";
+import { useTeuFeedback } from "@/hooks/use-teu-feedback";
+import { answerCue, outcome } from "@/lib/teu-feedback";
 import { ScoreBurst } from "@/components/ScoreBurst";
 import { Confetti } from "@/components/Confetti";
 import { GameIntro } from "@/components/GameIntro";
@@ -63,17 +65,6 @@ export const Route = createFileRoute("/cau-do")({
 
 /** Right answers needed to walk chú Tễu home to the communal house. */
 const ROAD = 10;
-const PRAISE = [
-  "Chính xác! Giỏi lắm.",
-  "Đúng rồi! Em tinh ý ghê.",
-  "Hay quá! Ông bà cũng phải khen.",
-];
-const CHEER_UP = [
-  "Chưa đúng rồi, nhưng không sao đâu!",
-  "Suýt nữa thì trúng!",
-  "Câu này khó thật, lần sau em sẽ nhớ.",
-];
-
 // Four answers, four shapes and colours, so they are easy to tell apart and to point at.
 const MARKS = [
   { shape: "rounded-full bg-son text-card", inner: "", tint: "bg-card hover:bg-son/10" },
@@ -102,6 +93,9 @@ function RiddleSession({ mode }: { mode: GameMode }) {
   const { data } = useSuspenseQuery(riddlesQueryOptions);
   // Keep the questions stable throughout a match even if the query refreshes.
   const [riddles] = useState(data);
+  const hints = useTeuFeedback();
+  const { say, reset: resetHints, close } = hints;
+  const [events, setEvents] = useState(() => createMatch("cau-do", mode));
   const [results, setResults] = useState<boolean[]>([]);
   const duel = mode !== "solo";
   const match = matchStatus(results);
@@ -120,19 +114,21 @@ function RiddleSession({ mode }: { mode: GameMode }) {
 
   const deal = useCallback(
     (from: Riddle[]) => {
+      close();
       const source = from.length > 0 ? from : shuffle(pool);
       const [first, ...rest] = source;
       setQueue(rest);
       setPicked(null);
       setRound(first ? buildRound(first, riddles) : null);
     },
-    [pool, riddles],
+    [pool, riddles, close],
   );
 
   // Shuffling is random, so it only happens in the browser after the page has loaded.
   useEffect(() => {
+    resetHints();
     deal([]);
-  }, [deal]);
+  }, [deal, resetHints]);
 
   const current = picked === null ? match.next : 1 - match.next;
   useEffect(() => {
@@ -141,15 +137,28 @@ function RiddleSession({ mode }: { mode: GameMode }) {
   const machineTurn = mode === "computer" && current === 1;
   const choose = useCallback(
     (option: string) => {
-      if (!round || picked !== null || match.over) return;
+      if (!round || picked !== null || match.over || !round.options.includes(option)) return;
       setPicked(option);
       const correct = option === round.riddle.answer;
       if (!machineTurn) recordPlay("cau-do", correct ? "correct" : "try");
-      if (duel) setResults((previous) => [...previous, correct]);
+      if (duel) {
+        const updated = [...results, correct];
+        const after = matchStatus(updated);
+        if (correct)
+          events.confirm(updated.length, match.next, "answer", {
+            points: 1,
+            scores: after.scores,
+            over: after.over,
+          });
+        say(after.over ? outcome(mode, after.winner) : answerCue(mode, match.next, correct));
+        setResults(updated);
+      } else {
+        say(answerCue(mode, 0, correct, (right + 1) % ROAD === 0));
+      }
       setDone((value) => value + 1);
       if (correct) setRight((value) => value + 1);
     },
-    [round, picked, duel, match.over, machineTurn],
+    [round, picked, duel, match.over, machineTurn, match.next, events, results, mode, right, say],
   );
 
   useEffect(() => {
@@ -159,6 +168,8 @@ function RiddleSession({ mode }: { mode: GameMode }) {
   }, [machineTurn, round, picked, match.over, choose]);
 
   const replay = () => {
+    resetHints();
+    setEvents(createMatch("cau-do", mode));
     setResults([]);
     setDone(0);
     setRight(0);
@@ -181,24 +192,14 @@ function RiddleSession({ mode }: { mode: GameMode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked]);
 
-  let talk: string;
-  if (duel && round) {
-    talk =
-      picked === null
-        ? machineTurn
-          ? "Chú Tễu đang suy nghĩ…"
-          : `Đến lượt ${names[current]} chọn đáp án.`
-        : `${names[current]} chọn “${picked}”. ${answeredRight ? "Đúng rồi, được 1 điểm!" : "Đáp án đúng là " + round.riddle.answer + "."}`;
-  } else if (!round || picked === null) {
-    talk = "Em nghĩ đáp án là gì? Cứ từ từ suy nghĩ nhé.";
-  } else if (answeredRight) {
-    talk =
-      stops === ROAD
-        ? "Về tới sân đình rồi! Giỏi quá, mình đi tiếp chặng mới nào."
-        : (PRAISE[done % PRAISE.length] ?? "Chính xác!");
-  } else {
-    talk = `${CHEER_UP[done % CHEER_UP.length] ?? "Chưa đúng rồi."} Đáp án là: ${round.riddle.answer}. Em đọc lại câu đố xem có thấy khớp không nhé.`;
-  }
+  const prompt =
+    picked !== null
+      ? undefined
+      : machineTurn
+        ? "Tễu đang suy nghĩ…"
+        : duel
+          ? "Đến lượt " + names[current] + "."
+          : "Em nghĩ đáp án là gì?";
 
   const chipClass = (active: boolean) =>
     active
@@ -321,6 +322,7 @@ function RiddleSession({ mode }: { mode: GameMode }) {
           </p>
         </>
       )}
+      {match.over && <TeuFeedback hints={hints} />}
       {(!duel || results.length === 0) && (
         <div className="mt-4 flex flex-wrap gap-2">
           <button
@@ -393,16 +395,20 @@ function RiddleSession({ mode }: { mode: GameMode }) {
             })}
           </div>
 
-          <div className="mt-8 grid grid-cols-[auto_minmax(0,1fr)] items-end gap-4 md:mt-10">
-            <ChuTeuMascot className="w-22 md:w-31" message={null} cheer={right} />
-            <div className="min-w-0">
-              <p
-                key={talk}
-                aria-live="polite"
-                className="animate-pop-in rounded-[1.2rem_1.4rem_1.3rem_0.4rem] border-2 border-ink bg-card px-4 py-3 text-base leading-snug font-semibold md:text-lg"
-              >
-                {talk}
-              </p>
+          <div className="mt-5">
+            {!match.over && (
+              <TeuFeedback
+                hints={hints}
+                prompt={prompt}
+                restingPose={picked !== null ? "idle" : machineTurn ? "think" : "listen"}
+              />
+            )}
+            <div className="text-center">
+              {picked !== null && !answeredRight && !hints.visible && (
+                <p role="status" className="text-sm font-semibold text-destructive">
+                  {machineTurn ? "Máy chọn sai." : "Chưa đúng."} Xem lại ô có dấu tích nhé.
+                </p>
+              )}
               {!match.over && (!duel || picked !== null) && (
                 <Button
                   size="lg"

@@ -5,10 +5,15 @@ import { onlineGames } from "@/lib/folk-games";
 describe("Online menu and hand games", () => {
   it("lists every playable game once", () => {
     expect(onlineGames.map((g) => g.playPath).sort()).toEqual([
+      "/ban-bi",
       "/cau-do",
       "/co-ganh",
+      "/danh-quay",
+      "/nem-con",
+      "/nhay-lo-co",
       "/o-an-quan",
       "/oan-tu-ti",
+      "/rong-ran-len-may",
       "/tap-tam-vong",
     ]);
   });

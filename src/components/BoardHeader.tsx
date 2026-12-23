@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { ArrowLeft, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { BoardMode } from "@/lib/folk-games";
@@ -26,6 +26,7 @@ export function BoardHeader({
   reset,
   children,
 }: Props) {
+  const fromMap = useLocation({ select: (location) => location.hash === "ban-do" });
   const [expanded, setExpanded] = useState(false);
   const toggle = (active: boolean) =>
     active
@@ -36,12 +37,19 @@ export function BoardHeader({
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-2 sm:gap-4">
         <Link
-          to="/kho-tro-choi"
+          to={fromMap ? "/ban-do" : "/kho-tro-choi"}
+          hash={fromMap ? "chuyen" : ""}
           className="inline-flex items-center gap-2 text-sm font-medium hover:text-primary"
         >
           <ArrowLeft className="h-4 w-4" />{" "}
           <span>
-            Kho<span className="hidden sm:inline"> trò chơi</span>
+            {fromMap ? (
+              "Bản đồ"
+            ) : (
+              <>
+                Kho<span className="hidden sm:inline"> trò chơi</span>
+              </>
+            )}
           </span>
         </Link>
         <h1 className="wood-sign text-lg sm:text-2xl md:text-2xl">{title}</h1>
@@ -72,6 +80,7 @@ export function BoardHeader({
           <Link
             to={id === "co-ganh" ? "/co-ganh" : "/o-an-quan"}
             replace
+            hash={fromMap ? "ban-do" : ""}
             search={{ mode: "two" }}
             className={toggle(mode === "two")}
           >
@@ -80,6 +89,7 @@ export function BoardHeader({
           <Link
             to={id === "co-ganh" ? "/co-ganh" : "/o-an-quan"}
             replace
+            hash={fromMap ? "ban-do" : ""}
             search={{ mode: "computer" }}
             className={toggle(mode === "computer")}
           >

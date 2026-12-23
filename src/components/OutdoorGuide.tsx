@@ -9,6 +9,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { silenceVoice } from "@/hooks/use-voice";
+import { GuideVoice } from "./GuideVoice";
 import { GameFacts } from "./GameFacts";
 import { OutdoorArt, PlaygroundArt } from "./folk-art";
 import { type FolkGame, placesLabel, activityLabel, gearLabel } from "@/lib/folk-games";
@@ -16,7 +18,7 @@ import { outdoorGuides } from "@/lib/outdoor-guides";
 
 function Simulation({ game }: { game: FolkGame }) {
   useEffect(() => {
-    recordPlay(game.id);
+    recordPlay(game.id, "outdoor");
   }, [game.id]);
   const [diagram, setDiagram] = useState(false);
   const [paused, setPaused] = useState(
@@ -118,7 +120,11 @@ export function OutdoorGuide({ game, children }: { game: FolkGame; children: Rea
   const guide = outdoorGuides[game.id];
   if (!guide) return null;
   return (
-    <Dialog>
+    <Dialog
+      onOpenChange={(open) => {
+        if (open) silenceVoice();
+      }}
+    >
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="paper-card max-h-[92dvh] w-[94vw] max-w-4xl overflow-y-auto p-4 sm:p-6">
         <DialogHeader className="pr-7 text-left">
@@ -129,10 +135,11 @@ export function OutdoorGuide({ game, children }: { game: FolkGame; children: Rea
             Chơi ngoài đời · {placesLabel(game)}
           </DialogDescription>
         </DialogHeader>
+        <GuideVoice id={game.id} name={game.name} />
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-7">
           <div className="min-w-0">
             <Simulation game={game} />
-            <GameFacts gameId={game.id} compact />
+            <GameFacts gameId={game.id} outdoor compact />
           </div>
           <div className="space-y-4">
             <div className="flex flex-wrap gap-2 text-sm font-semibold">

@@ -1,3 +1,6 @@
+import { TeuFeedback } from "@/components/TeuFeedback";
+import { useTeuFeedback } from "@/hooks/use-teu-feedback";
+import { quanCue } from "@/lib/teu-feedback";
 import { useLiveBoard } from "@/hooks/use-live-board";
 import { useBoardSession } from "@/hooks/use-board-session";
 import { BoardTools } from "@/components/BoardTools";
@@ -158,6 +161,8 @@ function BoardGame({ mode }: { mode: Mode }) {
     hasMoves,
     saved,
   } = useBoardSession("o-an-quan", mode, rules);
+  const hints = useTeuFeedback();
+  const { say, clearError } = hints;
   const [tip, setTip] = useState<rules.Move | null>(null);
   const [speed, setSpeed] = useState<Speed>("normal");
   const [selected, setSelected] = useState<number | null>(null);
@@ -176,13 +181,18 @@ function BoardGame({ mode }: { mode: Mode }) {
 
   const start = useCallback(
     (cell: number, dir: Dir) => {
+      clearError();
       const { steps, next } = playMove(game, { cell, dir });
-      remember({ cell, dir });
+      remember({ cell, dir }, game.turn, {
+        points: next.scores[game.turn] - game.scores[game.turn],
+        scores: next.scores,
+        over: next.over,
+      });
       setTip(null);
       setSelected(null);
       setAnimation({ steps, next, index: 0 });
     },
-    [game, remember],
+    [game, remember, clearError],
   );
 
   // Play the move one step at a time so everyone can follow it.
@@ -193,11 +203,12 @@ function BoardGame({ mode }: { mode: Mode }) {
         setAnimation({ ...animation, index: animation.index + 1 });
       } else {
         finish(animation.next, animation.next.over);
+        say(quanCue(mode, animation.steps, animation.next));
         setAnimation(null);
       }
     }, SPEED_MS[speed]);
     return () => window.clearTimeout(timer);
-  }, [animation, speed, finish]);
+  }, [animation, speed, finish, mode, say]);
 
   // The computer waits a moment before it moves.
   useEffect(() => {
@@ -227,6 +238,7 @@ function BoardGame({ mode }: { mode: Mode }) {
   };
 
   const reset = (fresh = true) => {
+    hints.reset();
     rewind(fresh);
     setTip(null);
     setSelected(null);
@@ -237,9 +249,10 @@ function BoardGame({ mode }: { mode: Mode }) {
     if (!canChoose) return;
     const move = chooseComputerMove(game, () => 0, "Khó");
     if (!move) return;
+    clearError();
     setTip(move);
     setSelected(move.cell);
-  }, [canChoose, game]);
+  }, [canChoose, game, clearError]);
   useLiveBoard("o-an-quan", mode, history, loaded, selected, busy, game.over, suggest);
   const turnPlayer: Player = step ? step.player : game.turn;
   let caption: string;
@@ -345,7 +358,7 @@ function BoardGame({ mode }: { mode: Mode }) {
             </span>
           ) : null}
           <span key={animation?.index ?? caption} className="step-in">
-            {caption}
+            {hints.muted && !hints.visible && hints.error ? hints.error : caption}
           </span>
         </p>
 
@@ -387,6 +400,7 @@ function BoardGame({ mode }: { mode: Mode }) {
         ) : null}
       </section>
 
+      <TeuFeedback hints={hints} onExample={suggest} />
       <section className="mt-5 flex flex-1 items-start justify-center">
         <div
           role="group"
@@ -403,8 +417,26 @@ function BoardGame({ mode }: { mode: Mode }) {
               stepKey={animation?.index ?? -1}
               selected={selected === index}
               hint={hintFor(index)}
+              canChoose={canChoose}
               selectable={canChoose && ownerOf(index) === game.turn && cell.dan > 0}
               onSelect={() => {
+                if (!canChoose) return;
+                if (ownerOf(index) !== game.turn || !cell.dan) {
+                  const legal = cellsOf(game.turn).find((i) => i !== selected && board[i]?.dan);
+                  const reason = isQuanCell(index)
+                    ? "Ô quan."
+                    : ownerOf(index) !== game.turn
+                      ? "Sai hàng."
+                      : "Ô trống.";
+                  if (legal !== undefined)
+                    hints.mistake(
+                      reason,
+                      "ô " + cellNumber(legal) + (game.turn === 0 ? " đỏ" : " xanh"),
+                    );
+                  else if (selected !== null) hints.mistake(reason, "hướng rải");
+                  return;
+                }
+                clearError();
                 setTip(null);
                 setSelected(selected === index ? null : index);
               }}
@@ -429,6 +461,7 @@ function BoardCell({
   stepKey,
   selected,
   hint,
+  canChoose,
   selectable,
   onSelect,
 }: {
@@ -439,6 +472,7 @@ function BoardCell({
   stepKey: number;
   selected: boolean;
   hint: "first" | "second" | null;
+  canChoose: boolean;
   selectable: boolean;
   onSelect: () => void;
 }) {
@@ -511,24 +545,17 @@ function BoardCell({
     </>
   );
 
-  if (quanCell) {
-    return (
-      <div
-        className={frame}
-        aria-label={`Ô quan: ${cell.quan > 0 ? "còn quan, " : "đã mất quan, "}${cell.dan} quân dân`}
-      >
-        {content}
-      </div>
-    );
-  }
-
   return (
     <button
       type="button"
-      disabled={!selectable}
+      disabled={!canChoose}
       onClick={onSelect}
       aria-pressed={selected}
-      aria-label={`Ô ${cellNumber(index)} của ${playerName(owner ?? 0, mode)}: ${cell.dan} quân`}
+      aria-label={
+        quanCell
+          ? `Ô quan: ${cell.quan > 0 ? "còn quan, " : "đã mất quan, "}${cell.dan} quân dân`
+          : `Ô ${cellNumber(index)} của ${playerName(owner ?? 0, mode)}: ${cell.dan} quân`
+      }
       className={frame + "disabled:cursor-default"}
     >
       {content}

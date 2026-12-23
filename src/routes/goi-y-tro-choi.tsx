@@ -18,7 +18,7 @@ import {
 import { GameWheel } from "@/components/GameWheel";
 import { GameCard } from "@/components/GameCard";
 import { ChuTeuMascot } from "@/components/ChuTeuMascot";
-import { Cloud, Bamboo, Festoon, Kite, Dinh, WaveBand, Lotus } from "@/components/folk-art";
+import { VillageView, Dinh, Lotus } from "@/components/folk-art";
 import {
   AGE_OPTIONS,
   PLACE_OPTIONS,
@@ -160,12 +160,9 @@ function SuggestPage() {
         : "smooth",
     });
   return (
-    <main className="mx-auto w-full max-w-7xl px-3 py-5 sm:px-6 md:py-8">
+    <main className="village-page village-choice mx-auto w-full max-w-7xl px-3 py-5 sm:px-6 md:py-8">
       <section className="paper-card relative isolate flex min-h-44 items-center overflow-hidden bg-ho/20 px-5 py-6 sm:min-h-62 sm:px-10 sm:py-8">
-        <Cloud className="absolute right-[24%] top-2 -z-10 w-24 animate-cloud opacity-65" />
-        <Kite className="absolute right-[4%] top-1 -z-10 hidden w-14 origin-top animate-kite sm:block" />
-        <Festoon className="absolute left-[36%] -top-1 -z-10 hidden w-[25%] lg:block" />
-        <Bamboo className="absolute right-0 bottom-0 -z-10 hidden h-32 md:block" />
+        <VillageView place="suggest" />
         <div className="relative z-10 w-[69%]">
           <span className="wood-sign text-sm">Gợi ý trò chơi</span>
           <h1 className="brand-wordmark mt-3 text-3xl sm:text-5xl md:text-6xl">
@@ -183,7 +180,6 @@ function SuggestPage() {
             cheer={selected.length}
           />
         </div>
-        <WaveBand className="absolute bottom-0 left-0 opacity-55" />
       </section>
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[21rem_minmax(0,1fr)] xl:gap-9">
         <aside className="paper-card scroll-mt-20 p-4 sm:p-5" ref={form}>

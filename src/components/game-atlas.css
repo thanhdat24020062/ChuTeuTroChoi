@@ -1,0 +1,205 @@
+.atlas-pin {
+  position: absolute;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  gap: 0.7cqw;
+  justify-content: center;
+  width: 24cqw;
+  height: 8.7cqw;
+  padding: 0.25cqw 0.6cqw;
+  border: max(1px, 0.34cqw) solid var(--ink);
+  border-radius: 3cqw;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 0.55cqw var(--wood-deep);
+  transition:
+    background 0.2s,
+    scale 0.18s;
+}
+.atlas-pin[data-side="left"] {
+  flex-direction: row-reverse;
+}
+.atlas-pin[data-done="true"] {
+  background: var(--ma);
+}
+.atlas-pin[aria-pressed="true"] {
+  background: var(--nghe);
+  outline: 0.53cqw solid var(--son);
+  outline-offset: 0.22cqw;
+}
+.atlas-pin:focus-visible {
+  outline: 3px solid var(--jade);
+  outline-offset: 3px;
+}
+.atlas-badge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 6.6cqw;
+  height: 6.6cqw;
+  background: var(--background);
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+}
+.atlas-tag {
+  display: grid;
+  justify-items: center;
+  font-weight: 850;
+  font-size: 2.42cqw;
+  line-height: 1.18;
+  white-space: nowrap;
+}
+.atlas-tag small {
+  margin-top: 0.38cqw;
+  display: flex;
+  align-items: center;
+  gap: 0.35cqw;
+  font-size: 1.86cqw;
+  font-weight: 650;
+}
+.atlas-tag small svg {
+  width: 2cqw;
+  height: 2cqw;
+}
+@container (max-width: 465px) {
+  .atlas-tag {
+    font-size: clamp(9px, 3cqw, 13px);
+    white-space: normal;
+    line-height: 1.02;
+  }
+  .atlas-tag small {
+    display: none;
+  }
+  .atlas-pin {
+    width: 24.5cqw;
+    gap: 0.28cqw;
+    height: 9.3cqw;
+  }
+  .atlas-pin[data-done="true"]::after {
+    content: "✓";
+    font-size: 10px;
+    line-height: 13px;
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    border-radius: 50%;
+    width: 13px;
+    background: var(--jade);
+    color: var(--card);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .atlas-pin:hover,
+  .atlas-pin:focus-visible {
+    scale: 1.05;
+    z-index: 2;
+  }
+  .atlas-pin:active {
+    scale: 0.97;
+  }
+  .atlas-pin:hover .atlas-badge {
+    animation: atlas-tilt 0.55s ease-in-out;
+  }
+  .atlas-water {
+    animation: atlas-current 9s linear infinite;
+  }
+  .atlas-foam {
+    animation: atlas-drift 3s ease-in-out infinite alternate;
+  }
+  .atlas-cloud {
+    animation: atlas-drift 8s ease-in-out infinite alternate;
+  }
+  .atlas-cloud:last-child {
+    animation-delay: -6s;
+  }
+  .atlas-lotus,
+  .atlas-dragon,
+  .atlas-beard,
+  .atlas-needle,
+  .atlas-ripple,
+  .atlas-pearl {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .atlas-lotus {
+    animation: atlas-float 3.8s ease-in-out infinite alternate;
+  }
+  .atlas-dragon {
+    transform-origin: right bottom;
+    animation: atlas-nod 4s ease-in-out infinite alternate;
+  }
+  .atlas-beard {
+    transform-origin: top;
+    animation: atlas-float 2.2s ease-in-out infinite alternate-reverse;
+  }
+  .atlas-pearl {
+    animation: atlas-float 2.7s ease-in-out infinite alternate;
+  }
+  .atlas-needle {
+    animation: atlas-north 8s ease-in-out infinite;
+  }
+  .atlas-ripple {
+    animation: atlas-ring 2.3s ease-out infinite;
+  }
+}
+@keyframes atlas-tilt {
+  35% {
+    transform: rotate(-16deg);
+  }
+  65% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes atlas-current {
+  to {
+    transform: translateX(56px);
+  }
+}
+@keyframes atlas-drift {
+  from {
+    transform: translateX(-13px);
+  }
+  to {
+    transform: translate(12px, 3px);
+  }
+}
+@keyframes atlas-float {
+  from {
+    transform: rotate(-4deg) translateY(2px);
+  }
+  to {
+    transform: rotate(4deg) translateY(-5px);
+  }
+}
+@keyframes atlas-nod {
+  from {
+    transform: rotate(-2deg);
+  }
+  to {
+    transform: rotate(3deg) translateY(4px);
+  }
+}
+@keyframes atlas-north {
+  0%,
+  30%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  40% {
+    transform: rotate(6deg);
+  }
+  50% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes atlas-ring {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}

@@ -1,3 +1,6 @@
+import { TeuFeedback } from "@/components/TeuFeedback";
+import { useTeuFeedback } from "@/hooks/use-teu-feedback";
+import { ganhCue } from "@/lib/teu-feedback";
 import { useLiveBoard } from "@/hooks/use-live-board";
 import { useBoardSession } from "@/hooks/use-board-session";
 import { BoardTools } from "@/components/BoardTools";
@@ -16,8 +19,6 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
-
-import teuAsset from "@/assets/chu-teu-body.webp.asset.json";
 
 import { ScoreBurst } from "@/components/ScoreBurst";
 import { Confetti } from "@/components/Confetti";
@@ -227,6 +228,8 @@ function BoardGame({ mode }: { mode: Mode }) {
     hasMoves,
     saved,
   } = useBoardSession("co-ganh", mode, rules);
+  const hints = useTeuFeedback();
+  const { say, clearError } = hints;
   const [tip, setTip] = useState<rules.Move | null>(null);
   const [speed, setSpeed] = useState<Speed>("normal");
   const [selected, setSelected] = useState<number | null>(null);
@@ -244,13 +247,18 @@ function BoardGame({ mode }: { mode: Mode }) {
 
   const start = useCallback(
     (move: Move) => {
+      clearError();
       const { steps, next } = playMove(game, move);
-      remember(move);
+      remember(move, game.turn, {
+        points: countPieces(next.board, game.turn) - countPieces(game.board, game.turn),
+        scores: [countPieces(next.board, 0), countPieces(next.board, 1)],
+        over: !!next.result,
+      });
       setTip(null);
       setSelected(null);
       setAnimation({ steps, next, index: 0, review: reviewMove(game, move) });
     },
-    [game, remember],
+    [game, remember, clearError],
   );
 
   // Show the move one step at a time so everyone can follow it.
@@ -262,6 +270,7 @@ function BoardGame({ mode }: { mode: Mode }) {
       } else {
         const { review } = animation;
         finish(animation.next, !!animation.next.result);
+        say(ganhCue(mode, animation.steps, animation.next));
         setAnimation(null);
         // Chú Tễu gives his verdict once the move has fully played out.
         setReviews((previous) => ({
@@ -272,7 +281,7 @@ function BoardGame({ mode }: { mode: Mode }) {
       }
     }, SPEED_MS[speed]);
     return () => window.clearTimeout(timer);
-  }, [animation, speed, finish]);
+  }, [animation, speed, finish, mode, say]);
 
   // The computer waits long enough for the verdict on the last move to be read.
   useEffect(() => {
@@ -293,6 +302,7 @@ function BoardGame({ mode }: { mode: Mode }) {
   }, [step]);
 
   const reset = (fresh = true) => {
+    hints.reset();
     rewind(fresh);
     setTip(null);
     setSelected(null);
@@ -304,9 +314,10 @@ function BoardGame({ mode }: { mode: Mode }) {
     if (!canChoose) return;
     const move = chooseComputerMove(game, () => 0, "Khó");
     if (!move) return;
+    clearError();
     setTip(move);
     setSelected(move.from);
-  }, [canChoose, game]);
+  }, [canChoose, game, clearError]);
   useLiveBoard("co-ganh", mode, history, loaded, selected, busy, over, suggest);
   const turnPlayer: Player = step ? step.player : game.turn;
   let caption: string;
@@ -402,9 +413,10 @@ function BoardGame({ mode }: { mode: Mode }) {
             className="move-caption hand-cut mt-3 flex min-h-12 items-center gap-3 border-2 border-ink bg-accent px-4 py-2.5 text-base leading-snug font-semibold text-accent-foreground md:min-h-16"
           >
             <span key={animation?.index ?? caption} className="step-in">
-              {caption}
+              {hints.muted && !hints.visible && hints.error ? hints.error : caption}
             </span>
           </p>
+          <TeuFeedback hints={hints} onExample={suggest} />
         </div>
         <div className="ganh-actions">
           {" "}
@@ -439,13 +451,6 @@ function BoardGame({ mode }: { mode: Mode }) {
             data-testid="verdict"
             className="hand-cut mt-2 flex min-h-16 items-center gap-3 border-2 border-ink bg-card px-3 py-2 "
           >
-            <img
-              src={teuAsset.url}
-              alt=""
-              width={56}
-              height={56}
-              className="size-11 shrink-0 rounded-full border-2 border-ink bg-nghe object-cover object-top"
-            />
             {reviews.last ? (
               <div key={reviews.count} className="min-w-0 animate-rise">
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold md:text-base">
@@ -508,14 +513,28 @@ function BoardGame({ mode }: { mode: Mode }) {
                 step={step}
                 stepKey={animation?.index ?? -1}
                 selected={selected === index}
+                canChoose={canChoose}
                 movable={movable}
                 isTarget={target !== undefined}
                 recommended={tip?.to === index}
                 onPress={() => {
                   if (target) start(target);
                   else if (movable) {
+                    clearError();
                     setTip(null);
                     setSelected(selected === index ? null : index);
+                  } else if (canChoose) {
+                    const point = targets[0]?.to ?? moves[0]?.from;
+                    if (point === undefined) return;
+                    const reason =
+                      piece === null
+                        ? selected === null
+                          ? "Điểm trống."
+                          : "Chưa nối tới đó."
+                        : piece === game.turn
+                          ? "Quân bị chặn."
+                          : "Quân bên kia.";
+                    hints.mistake(reason, "ABCDE"[colOf(point)] + String(rowOf(point) + 1));
                   }
                 }}
               />
@@ -571,6 +590,7 @@ function BoardPoint({
   step,
   stepKey,
   selected,
+  canChoose,
   movable,
   isTarget,
   recommended,
@@ -582,6 +602,7 @@ function BoardPoint({
   step: Step | null;
   stepKey: number;
   selected: boolean;
+  canChoose: boolean;
   movable: boolean;
   isTarget: boolean;
   recommended: boolean;
@@ -606,7 +627,7 @@ function BoardPoint({
     <button
       type="button"
       data-capture={flipping ? true : undefined}
-      disabled={!movable && !isTarget}
+      disabled={!canChoose}
       onClick={onPress}
       aria-label={recommended ? label + " · Tễu gợi ý" : label}
       aria-pressed={piece !== null ? selected : undefined}

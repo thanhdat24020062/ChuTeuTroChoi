@@ -1,4 +1,4 @@
-import { recordPlay } from "@/lib/play-journal";
+import { createMatch, recordPlay } from "@/lib/play-journal";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, EyeOff, RotateCcw } from "lucide-react";
@@ -18,6 +18,7 @@ import { Confetti } from "./Confetti";
 import { ScoreBurst } from "./ScoreBurst";
 
 export function HandGame({ id, mode }: { id: HandGameId; mode: BoardMode }) {
+  const [events, setEvents] = useState(() => createMatch(id, mode));
   const [rounds, setRounds] = useState<HandRound[]>([]);
   const [first, setFirst] = useState<number | null>(null);
   const [passing, setPassing] = useState(false);
@@ -49,7 +50,14 @@ export function HandGame({ id, mode }: { id: HandGameId; mode: BoardMode }) {
       first === null && opener === 0 ? other : choice,
     );
     recordPlay(id, rounds.length + 1 === roundCount ? "finish" : "try");
-    setRounds([...rounds, resolved]);
+    const updated = [...rounds, resolved];
+    if (resolved.winner !== null)
+      events.confirm(updated.length, resolved.winner, "round", {
+        points: 1,
+        scores: handScore(updated),
+        over: updated.length === roundCount,
+      });
+    setRounds(updated);
     setRevealed(true);
     playSound(
       resolved.winner === null
@@ -60,7 +68,10 @@ export function HandGame({ id, mode }: { id: HandGameId; mode: BoardMode }) {
     );
   }
   function next() {
-    if (over) setRounds([]);
+    if (over) {
+      setEvents(createMatch(id, mode));
+      setRounds([]);
+    }
     setRevealed(false);
     setFirst(null);
   }

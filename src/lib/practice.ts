@@ -25,12 +25,24 @@ export function replay<S, M extends object>(rules: Rules<S, M>, moves: M[]) {
 export function readBoard<S, M extends object>(
   rules: Rules<S, M>,
   raw: string | null,
-): { game: S; moves: M[]; level: Level } {
+): { game: S; moves: M[]; level: Level; match?: { matchId: string; lastTurn: number } } {
   if (raw) {
     try {
       const data = JSON.parse(raw);
       if (Array.isArray(data.moves) && data.moves.length <= 5000 && levels.includes(data.level)) {
-        return { game: replay(rules, data.moves as M[]), moves: data.moves, level: data.level };
+        const saved = data.match;
+        const valid =
+          typeof saved?.matchId === "string" &&
+          /^[0-9a-f-]{36}$/i.test(saved.matchId) &&
+          Number.isSafeInteger(saved.lastTurn) &&
+          saved.lastTurn >= data.moves.length &&
+          saved.lastTurn <= 5000;
+        return {
+          game: replay(rules, data.moves as M[]),
+          moves: data.moves,
+          level: data.level,
+          ...(valid ? { match: saved } : {}),
+        };
       }
     } catch {
       /* Ignore broken or incompatible snapshots. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardSearch, FOLK_GAMES, riddleSearch } from "@/lib/folk-games";
+import { asOutdoor, boardSearch, FOLK_GAMES, riddleSearch } from "@/lib/folk-games";
 import { outdoorGuides } from "@/lib/outdoor-guides";
 import { buildRound, computerAnswer, matchStatus, MATCH_LENGTH } from "@/lib/riddle-game";
 
@@ -16,7 +16,7 @@ describe("Game introductions", () => {
   });
 
   it("gives each real-world game an illustration and three steps", () => {
-    const outdoor = FOLK_GAMES.filter((game) => !game.playPath);
+    const outdoor = FOLK_GAMES.map(asOutdoor).filter((game) => !game.playPath);
     expect(outdoor.length).toBe(24);
     for (const game of outdoor) expect(outdoorGuides[game.id]?.filter(Boolean)).toHaveLength(4);
   });

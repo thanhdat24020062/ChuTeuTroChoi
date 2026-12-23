@@ -1,6 +1,6 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { toast } from "sonner";
-import { recordPlay } from "@/lib/play-journal";
+import { recordPlay, createMatch, type PlayResult } from "@/lib/play-journal";
 import {
   boardKey,
   readBoard,
@@ -18,6 +18,7 @@ export function useBoardSession<S, M extends object>(
   rules: Rules<S, M>,
 ) {
   const key = boardKey(id, mode);
+  const match = useRef<ReturnType<typeof createMatch> | null>(null);
   const [game, setGame] = useState<S>(() => rules.createGame());
   const [moves, setMoves] = useState<M[]>([]);
   const [level, setLevel] = useState<Level>("Vừa");
@@ -32,6 +33,7 @@ export function useBoardSession<S, M extends object>(
       setSaved(false);
     }
     const previous = readBoard(rules, raw);
+    match.current = createMatch(id, mode, previous.match);
     if (previous.moves.length) {
       setGame(previous.game);
       setMoves(previous.moves);
@@ -39,22 +41,30 @@ export function useBoardSession<S, M extends object>(
     }
     setLevel(previous.level);
     setLoaded(true);
-  }, [key, rules]);
+  }, [key, rules, id, mode]);
   useEffect(() => {
     if (!loaded) return;
     try {
-      localStorage.setItem(key, JSON.stringify({ moves: complete ? [] : moves, level }));
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          moves: complete ? [] : moves,
+          level,
+          match: complete ? undefined : match.current?.snapshot(),
+        }),
+      );
       setSaved(true);
     } catch {
       setSaved(false);
     }
   }, [complete, key, level, loaded, moves]);
   const remember = useCallback(
-    (move: M) => {
+    (move: M, side: 0 | 1, result: PlayResult) => {
+      match.current?.confirm(moves.length + 1, side, "move", result);
       setMoves((previous) => [...previous, move]);
       recordPlay(id);
     },
-    [id],
+    [id, moves.length],
   );
   const finish = useCallback(
     (next: S, over: boolean) => {
@@ -67,6 +77,7 @@ export function useBoardSession<S, M extends object>(
     [id],
   );
   function rewind(reset = false) {
+    if (reset) match.current = createMatch(id, mode);
     const back = reset ? [] : undoTurn(moves, mode);
     setMoves(back);
     setGame(replay(rules, back));

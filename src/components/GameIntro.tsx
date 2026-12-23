@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { boardKey } from "@/lib/practice";
 import { useEffect, useState } from "react";
 import {
@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Users,
 } from "lucide-react";
+import { GuideVoice } from "./GuideVoice";
 import { GameFacts } from "./GameFacts";
 import { Cloud, GameExampleArt, HandDemoArt, Lotus } from "./folk-art";
 import { FOLK_GAMES } from "@/lib/folk-games";
@@ -153,6 +154,7 @@ function Example({ id }: { id: GameId }) {
 }
 
 export function GameIntro({ id }: { id: GameId }) {
+  const fromMap = useLocation({ select: (location) => location.hash === "ban-do" });
   const [resume, setResume] = useState({ two: false, computer: false });
   useEffect(() => {
     if (id !== "co-ganh" && id !== "o-an-quan") return;
@@ -172,10 +174,11 @@ export function GameIntro({ id }: { id: GameId }) {
   return (
     <main className="mx-auto max-w-6xl animate-rise px-4 py-5 md:px-8 md:py-8">
       <Link
-        to="/kho-tro-choi"
+        to={fromMap ? "/ban-do" : "/kho-tro-choi"}
+        hash={fromMap ? "chuyen" : ""}
         className="inline-flex items-center gap-2 text-sm font-semibold hover:text-primary"
       >
-        <ArrowLeft size={17} /> Kho trò chơi
+        <ArrowLeft size={17} /> {fromMap ? "Về bản đồ" : "Kho trò chơi"}
       </Link>
       <div className="mt-3 grid items-center gap-4 md:grid-cols-2 md:gap-10">
         <div>
@@ -193,7 +196,10 @@ export function GameIntro({ id }: { id: GameId }) {
         </a>
         <Example id={id} />
         <section>
-          <h2 className="brand-wordmark text-3xl">Cách chơi</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="brand-wordmark text-3xl">Cách chơi</h2>
+            <GuideVoice id={id} name={game.name} />
+          </div>
           <ol className="mt-3 space-y-3">
             {guides[id].rules.map((line, i) => (
               <li key={line} className="flex gap-3 leading-relaxed">
@@ -211,7 +217,12 @@ export function GameIntro({ id }: { id: GameId }) {
             Em muốn chơi cùng ai?
           </h2>
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <Link to={game.playPath!} search={{ mode: "two" }} className={action + " bg-ma/50"}>
+            <Link
+              to={game.playPath!}
+              hash={fromMap ? "ban-do" : ""}
+              search={{ mode: "two" }}
+              className={action + " bg-ma/50"}
+            >
               <Users className="hidden shrink-0 sm:block" />
               <span>
                 Chơi với bạn
@@ -222,6 +233,7 @@ export function GameIntro({ id }: { id: GameId }) {
             </Link>
             <Link
               to={game.playPath!}
+              hash={fromMap ? "ban-do" : ""}
               search={{ mode: "computer" }}
               className={action + " bg-primary text-primary-foreground"}
             >

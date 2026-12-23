@@ -36,7 +36,8 @@ describe("Festival", () => {
     const ids = onlineGames.map((g) => g.id);
     const { games, index } = drawGames(onlineGames, ids[0], () => 0);
     expect(games[index]!.id).not.toEqual(ids[0]);
-    expect(new Set(games.map((g) => g.id))).toEqual(new Set(ids));
+    expect(new Set(games.map((g) => g.id)).size).toBe(6);
+    expect(games.every((g) => ids.includes(g.id))).toBe(true);
     expect(drawGames(FOLK_GAMES, undefined, () => 0.999).games).toHaveLength(6);
   });
   it("ignores duplicates, unknown games and broken counters", () => {

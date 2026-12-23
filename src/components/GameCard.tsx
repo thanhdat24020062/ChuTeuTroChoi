@@ -1,3 +1,5 @@
+import { GuideVoice } from "./GuideVoice";
+import { asScreen, isYardGame } from "@/lib/folk-games";
 import { Heart } from "lucide-react";
 import { toggleFavorite, useJournal } from "@/lib/play-journal";
 import { Link } from "@tanstack/react-router";
@@ -23,7 +25,8 @@ import {
 import { OutdoorGuide } from "./OutdoorGuide";
 import { OnlineArt, OutdoorArt } from "./folk-art";
 
-export function GameCard({ game }: { game: FolkGame }) {
+export function GameCard({ game: original }: { game: FolkGame }) {
+  const game = asScreen(original);
   const path = game.playPath;
   const loved = useJournal().favorites.includes(game.id);
   const style =
@@ -99,6 +102,11 @@ export function GameCard({ game }: { game: FolkGame }) {
   );
   return (
     <div className="relative h-full">
+      <GuideVoice
+        small
+        name={game.name}
+        id={path && isYardGame(game.id) ? "san-" + game.id : game.id}
+      />
       <button
         type="button"
         aria-pressed={loved}

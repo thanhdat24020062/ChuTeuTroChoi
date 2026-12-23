@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  asScreen,
   ageLabel,
   gearLabel,
   AGE_OPTIONS,
@@ -52,7 +53,7 @@ describe("game suggestions", () => {
   it("does not recommend shared-device games for groups of three or more", () => {
     const { exact } = suggestGames({ players: { min: 3, max: 5 } });
     expect(exact.some((game) => game.playPath)).toBe(false);
-    expect(suggestGames({ gear: "man-hinh" }).exact).toHaveLength(5);
+    expect(suggestGames({ gear: "man-hinh" }).exact).toHaveLength(10);
   });
 
   it("offers near matches only when fewer than three games fit exactly", () => {
@@ -60,11 +61,12 @@ describe("game suggestions", () => {
       players: { min: 1, max: 1 },
       place: "trong-nha",
       age: { min: 4, max: 5 },
+      gear: "khong",
     };
     const few = suggestGames(lonely);
     expect(few.exact.length).toBeLessThan(3);
     expect(few.near.length).toBeGreaterThan(0);
-    for (const game of few.near) expect(matchCount(game, lonely)).toBe(2);
+    for (const game of few.near) expect(matchCount(game, lonely)).toBe(3);
 
     const many = suggestGames({
       players: { min: 6, max: 10 },
@@ -90,7 +92,7 @@ describe("game suggestions", () => {
     expect(suggestGames({}).exact).toHaveLength(FOLK_GAMES.length);
     for (const { id: activity } of ACTIVITY_OPTIONS) {
       for (const { id: gear } of GEAR_OPTIONS) {
-        const expected = FOLK_GAMES.filter(
+        const expected = (gear === "man-hinh" ? FOLK_GAMES.map(asScreen) : FOLK_GAMES).filter(
           (game) => game.activity === activity && game.gear === gear,
         );
         const { exact, near } = suggestGames({ activity, gear });

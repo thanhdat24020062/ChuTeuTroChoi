@@ -2,6 +2,9 @@ import { boardRequest } from "./board-coach";
 import { z } from "zod";
 import {
   FOLK_GAMES,
+  isYardGame,
+  yardInstructions,
+  yardEnd,
   durationLabel,
   playersLabel,
   normalizeName,
@@ -105,6 +108,15 @@ export function guideReply({ message, history, gameId }: z.infer<typeof guestReq
       source +
       (suggestions(question) ??
         "Chào em! Chú có thể tra luật của các trò trong kho. Em thử hỏi “Ô ăn quan chơi thế nào?” hoặc “Kéo co cần mấy bạn?” nhé.")
+    );
+  if (isYardGame(game.id) && !/ngoai doi|dung cu|may nguoi/.test(question))
+    return (
+      source +
+      game.name +
+      " · Chơi trên máy\n\n" +
+      yardInstructions[game.id].join(" ") +
+      " " +
+      yardEnd
     );
   const guide = outdoorGuides[game.id];
   const scoring: Record<string, string> = {

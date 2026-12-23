@@ -4,12 +4,12 @@ import { GameWheel } from "@/components/GameWheel";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { GameCard } from "@/components/GameCard";
-import { IconKite, Festoon, Lotus, Bamboo, Cloud } from "@/components/folk-art";
-import { FOLK_GAMES, normalizeName } from "@/lib/folk-games";
+import { IconKite, Lotus, VillageView } from "@/components/folk-art";
+import { FOLK_GAMES, normalizeName, asOutdoor } from "@/lib/folk-games";
 
 const TITLE = "Kho trò chơi — Chú Tễu AI";
 const DESCRIPTION =
-  "Chơi Ô ăn quan, Cờ gánh, Oẳn tù tì, Tập tầm vông và Câu đố dân gian trên máy. Xem mô phỏng và hướng dẫn 24 trò chơi ngoài đời.";
+  "Chơi 10 trò trên máy, nghe hướng dẫn 29 trò dân gian và xem mô phỏng 24 trò ngoài đời.";
 
 const categories = [
   { id: "tat-ca", label: "Tất cả", icon: LayoutGrid },
@@ -57,7 +57,7 @@ function GameLibrary() {
   const groups = {
     "tat-ca": FOLK_GAMES,
     "tren-may": FOLK_GAMES.filter((g) => g.playPath),
-    "ngoai-doi": FOLK_GAMES.filter((g) => !g.playPath),
+    "ngoai-doi": FOLK_GAMES.map(asOutdoor).filter((g) => !g.playPath),
     "yeu-thich": byId(favorites),
     "gan-day": byId(recent),
   };
@@ -66,28 +66,26 @@ function GameLibrary() {
     normalizeName(g.name + " " + (g.supplies ?? "")).includes(keyword),
   );
   return (
-    <main className="mx-auto max-w-7xl px-3 py-5 sm:px-6 md:py-8">
-      <section className="paper-card relative isolate overflow-hidden bg-nghe/20 p-5 sm:p-8">
-        <Cloud className="absolute right-[36%] top-5 -z-10 hidden w-24 lg:block" />
-        <Festoon className="absolute -top-1 right-5 -z-10 hidden w-64 sm:block" />
-        <Bamboo className="absolute bottom-0 right-1 -z-10 hidden h-32 md:block" />
-        <div className="flex flex-wrap items-end justify-between gap-5 md:pr-12">
-          <div>
+    <main className="village-page mx-auto max-w-7xl px-3 py-5 sm:px-6 md:py-8">
+      <section className="paper-card relative isolate overflow-hidden">
+        <div className="relative isolate p-4 sm:px-8 sm:py-6">
+          <VillageView place="library" />
+          <div className="max-w-[65%]">
             <span className="wood-sign text-sm">Kho trò chơi</span>
-            <h1 className="brand-wordmark mt-3 text-4xl leading-tight md:text-5xl">
+            <h1 className="brand-wordmark mt-3 text-3xl leading-tight md:text-5xl">
               Chọn một trò, <span className="text-primary">chơi thôi!</span>
             </h1>
             <p className="mt-1 text-sm md:text-base">
               Chơi cùng chú Tễu, rủ bạn chơi chung máy hoặc xem mô phỏng ngoài đời.
             </p>
           </div>
+        </div>
+        <div className="library-tools flex flex-wrap items-center gap-3 border-t-2 border-ink bg-card p-3 sm:px-6 sm:py-4">
           <Link to="/goi-y-tro-choi" className="festival-btn bg-nghe">
             <IconKite className="size-6" />
             Gợi ý theo nhóm
           </Link>
-        </div>
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          <div className="flex min-h-12 min-w-0 basis-full items-center gap-3 rounded-2xl border-2 border-ink bg-card px-4 focus-within:ring-2 focus-within:ring-jade sm:flex-1">
+          <div className="order-first flex min-h-12 min-w-0 basis-full items-center gap-3 rounded-2xl border-2 border-ink bg-card px-4 focus-within:ring-2 focus-within:ring-jade lg:flex-1">
             <Search size={20} className="shrink-0 text-jade" />
             <input
               aria-label="Tìm trò chơi"

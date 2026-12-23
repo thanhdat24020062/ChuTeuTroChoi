@@ -1,5 +1,32 @@
 /** Catalogue of Vietnamese folk games and the rule that suggests which one to play. No React here. */
 
+export const yardInstructions = {
+  "ban-bi": [
+    "Chạm trên sân để ngắm, rồi chỉnh lực bắn.",
+    "Bắn trúng viên bi màu để ghi điểm. Viên càng nhỏ càng được nhiều điểm.",
+  ],
+  "nhay-lo-co": [
+    "Chạm các ô từ một đến chín, bỏ qua ô có túi vải.",
+    "Mỗi ô đúng được một điểm. Chạm sai thì lượt chơi kết thúc.",
+  ],
+  "rong-ran-len-may": [
+    "Nhìn thầy thuốc giơ tay về bên nào, rồi đưa đuôi rồng sang bên kia để né.",
+    "Mỗi lần né thành công được một điểm. Mỗi lượt có năm lần thử.",
+  ],
+  "danh-quay": [
+    "Bấm kéo dây khi kim vào vùng vàng. Rồi bấm thả quay khi kim về giữa.",
+    "Kéo và thả càng chuẩn, con quay càng lâu và điểm càng cao.",
+  ],
+  "nem-con": [
+    "Chọn góc ném và chỉnh lực để quả còn bay qua vòng.",
+    "Qua vòng được ba điểm. Chạm vành được một điểm. Nhớ xem hướng gió nhé!",
+  ],
+} as const;
+export type YardId = keyof typeof yardInstructions;
+export function isYardGame(id: string): id is YardId {
+  return Object.hasOwn(yardInstructions, id);
+}
+export const yardEnd = "Mỗi bên chơi ba lượt. Ai nhiều điểm hơn sẽ thắng.";
 export type BoardMode = "two" | "computer";
 export type GameMode = BoardMode | "solo";
 
@@ -41,7 +68,7 @@ export type FolkGame = {
   maxMinutes: number;
   blurb: string;
   /** Set when the game can be played right in this app. */
-  playPath?: "/o-an-quan" | "/co-ganh" | "/cau-do" | "/oan-tu-ti" | "/tap-tam-vong";
+  playPath?: `/${YardId}` | "/o-an-quan" | "/co-ganh" | "/cau-do" | "/oan-tu-ti" | "/tap-tam-vong";
 };
 
 export type Range = { min: number; max: number };
@@ -249,6 +276,7 @@ export const FOLK_GAMES: FolkGame[] = [
   },
   {
     id: "nhay-lo-co",
+    playPath: "/nhay-lo-co",
     activity: "vua",
     gear: "don-gian",
     supplies: "Phấn, túi vải",
@@ -265,6 +293,7 @@ export const FOLK_GAMES: FolkGame[] = [
   },
   {
     id: "ban-bi",
+    playPath: "/ban-bi",
     activity: "nhe",
     gear: "do-choi",
     supplies: "Bi ve",
@@ -280,6 +309,7 @@ export const FOLK_GAMES: FolkGame[] = [
   },
   {
     id: "danh-quay",
+    playPath: "/danh-quay",
     activity: "vua",
     gear: "do-choi",
     supplies: "Con quay, dây",
@@ -325,6 +355,7 @@ export const FOLK_GAMES: FolkGame[] = [
   },
   {
     id: "rong-ran-len-may",
+    playPath: "/rong-ran-len-may",
     activity: "manh",
     gear: "khong",
     name: "Rồng rắn lên mây",
@@ -486,6 +517,7 @@ export const FOLK_GAMES: FolkGame[] = [
   },
   {
     id: "nem-con",
+    playPath: "/nem-con",
     activity: "vua",
     gear: "do-choi",
     supplies: "Quả còn, vòng đích",
@@ -500,6 +532,44 @@ export const FOLK_GAMES: FolkGame[] = [
     blurb: "Tung quả còn bằng vải sao cho bay lọt qua vòng tròn trên đỉnh cây nêu cao.",
   },
 ];
+
+// Keep the original group sizes, gear and spaces when the outdoor version is chosen.
+export function asOutdoor(game: FolkGame): FolkGame {
+  if (!isYardGame(game.id)) return game;
+  const result = { ...game };
+  delete result.playPath;
+  return result;
+}
+export function asScreen(game: FolkGame): FolkGame {
+  if (!game.playPath || !isYardGame(game.id)) return game;
+  const result: FolkGame = {
+    ...game,
+    gear: "man-hinh",
+    minPlayers: 1,
+    maxPlayers: 2,
+    places: ["trong-nha", "san", "bai-rong"],
+    activity: "nhe",
+    minMinutes: 2,
+    maxMinutes: 5,
+  };
+  delete result.supplies;
+  return result;
+}
+/** P01 scope. A planned entry stays a guide until its existing catalogue record has a playPath. */
+export const nextGameIds = [
+  "o-an-quan",
+  "cau-do",
+  "co-ganh",
+  "ban-bi",
+  "nhay-lo-co",
+  "rong-ran-len-may",
+  "danh-quay",
+] as const;
+export const nextGames = nextGameIds.map((id) => {
+  const game = FOLK_GAMES.find((g) => g.id === id);
+  if (!game) throw new Error("Unknown game " + id);
+  return game;
+});
 
 export const onlineGames = FOLK_GAMES.filter(
   (game): game is FolkGame & { playPath: NonNullable<FolkGame["playPath"]> } => !!game.playPath,
@@ -552,7 +622,15 @@ export function matchCount(game: FolkGame, choice: GameChoice) {
 export function suggestGames(choice: GameChoice, games: FolkGame[] = FOLK_GAMES) {
   const exact: FolkGame[] = [];
   const near: FolkGame[] = [];
-  for (const game of games) {
+  for (const entry of games) {
+    const screen = asScreen(entry);
+    const outdoors = asOutdoor(entry);
+    const game =
+      screen === entry
+        ? entry
+        : choice.gear === "man-hinh" || (!choice.gear && !mismatches(screen, choice).length)
+          ? screen
+          : outdoors;
     const missed = mismatches(game, choice);
     if (!missed.length) exact.push(game);
     else if (missed.length === 1 && (missed[0] === "players" || missed[0] === "place"))
