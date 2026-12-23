@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
 
-import { IconBoard, IconDinh, IconDrum, IconFan, IconKite } from "@/components/folk-art";
+import { IconBoard, IconDinh, IconDrum, IconKite } from "@/components/folk-art";
 import { isSoundOn, playSound, setSoundOn, subscribeSound } from "@/lib/sound";
 import { onlineGames } from "@/lib/folk-games";
 import { cn } from "@/lib/utils";
@@ -51,7 +51,6 @@ export function SiteNav() {
   const pathname = useLocation({ select: (location) => location.pathname });
   const current = (active: boolean) => (active ? ("page" as const) : undefined);
 
-  const onChat = pathname.startsWith("/app");
   const onHome = pathname === "/";
   const onGames =
     pathname === "/kho-tro-choi" || onlineGames.some((game) => game.playPath === pathname);
@@ -63,7 +62,7 @@ export function SiteNav() {
         <Link
           to="/"
           aria-label="Chú Tễu AI — về trang chủ"
-          className="press hidden min-[360px]:block shrink-0 rounded-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
+          className="teu-nav-logo press hidden min-[360px]:block shrink-0 rounded-full outline-hidden focus-visible:ring-3 focus-visible:ring-ring"
         >
           <img
             src="/favicon.png"
@@ -76,12 +75,8 @@ export function SiteNav() {
 
         <nav
           aria-label="Mục chính"
-          className="grid min-w-0 flex-1 grid-cols-4 gap-0.5 lg:flex lg:justify-end lg:gap-1.5"
+          className="grid min-w-0 flex-1 grid-cols-3 gap-0.5 lg:flex lg:justify-end lg:gap-1.5"
         >
-          <Link to="/app" className={linkClass(onChat)} aria-current={current(onChat)}>
-            <IconFan className="size-5 shrink-0" />
-            Chú Tễu AI
-          </Link>
           <Link to="/" className={linkClass(onHome)} aria-current={current(onHome)}>
             <IconDinh className="size-5 shrink-0" />
             Trang chủ

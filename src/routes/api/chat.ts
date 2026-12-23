@@ -109,9 +109,12 @@ export const Route = createFileRoute("/api/chat")({
           const guest = guestRequest.safeParse(body);
           if (!guest.success) return new Response(null, { status: 400 });
           if (!allowGuestRequest()) return new Response(null, { status: 429 });
-          const { message, history } = guest.data;
-          return answerStream([...history, { role: "user", content: message }], request, () =>
-            guideReply(guest.data),
+          const { message, history, gameId } = guest.data;
+          return answerStream(
+            [...history, { role: "user", content: message }],
+            request,
+            gameId,
+            () => guideReply(guest.data),
           );
         }
 
@@ -122,7 +125,11 @@ export const Route = createFileRoute("/api/chat")({
           return new Response("Unauthorized", { status: 401 });
         }
         const { supabase, userId } = auth;
-        const payload = (body ?? {}) as { conversationId?: unknown; message?: unknown };
+        const payload = (body ?? {}) as {
+          conversationId?: unknown;
+          message?: unknown;
+          gameId?: unknown;
+        };
         const conversationId =
           typeof payload.conversationId === "string" ? payload.conversationId : "";
         const message = typeof payload.message === "string" ? payload.message.trim() : "";
@@ -164,7 +171,7 @@ export const Route = createFileRoute("/api/chat")({
           content: row.content,
         }));
 
-        return answerStream(input, request, undefined, async (answer) => {
+        return answerStream(input, request, payload.gameId, undefined, async (answer) => {
           const now = () => new Date().toISOString();
           if (answer) {
             await supabase.from("messages").insert({
@@ -194,9 +201,11 @@ type Turn = { role: "assistant" | "user"; content: string };
 function answerStream(
   input: Turn[],
   request: Request,
+  gameId: unknown,
   fallback?: () => string,
   save?: (answer: string) => Promise<void>,
 ) {
+  const game = FOLK_GAMES.find((g) => g.playPath && g.id === gameId);
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -208,7 +217,12 @@ function answerStream(
         const events = await streamResponse(
           {
             model: "openai/gpt-6-astra",
-            instructions: SYSTEM_PROMPT,
+            instructions: game
+              ? SYSTEM_PROMPT +
+                "\nNgười chơi đang mở trò " +
+                game.name +
+                ". Nếu câu hỏi không nêu tên trò, ưu tiên giải thích trò này. Bạn chỉ biết tên trò, không biết vị trí quân trên bàn."
+              : SYSTEM_PROMPT,
             input,
             ...(fallback ? { max_output_tokens: 650 } : {}),
           },

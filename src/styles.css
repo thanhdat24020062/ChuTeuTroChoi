@@ -1595,6 +1595,95 @@
   }
 }
 
+/* Keep games interactive around the floating, non-modal chat. */
+.teu-chat-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+}
+.teu-chat-launch,
+.teu-chat-panel {
+  pointer-events: auto;
+  box-shadow:
+    0 4px 0 var(--ink),
+    0 10px 26px color-mix(in oklch, var(--ink) 24%, transparent);
+}
+.teu-chat-launch {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: scale 0.18s;
+}
+/* Initially use the logo slot on narrow game screens, clear of the pieces. */
+.teu-chat-launch[data-corner="true"] {
+  width: 44px;
+  height: 44px;
+  margin-top: -4px;
+  margin-left: -6px;
+}
+.teu-chat-launch[data-corner="true"] .teu-chat-badge {
+  width: 22px;
+  height: 22px;
+}
+body:has(.teu-chat-launch[data-corner="true"]) .teu-nav-logo {
+  display: block;
+  visibility: hidden;
+  width: 50px;
+}
+.teu-chat-launch::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 3px solid var(--nghe);
+  animation: teu-chat-call 5s ease-out infinite;
+}
+.teu-chat-launch[data-moving="true"] {
+  cursor: grabbing;
+}
+.teu-chat-launch:active {
+  scale: 0.95;
+}
+.teu-chat-panel {
+  width: min(100%, 390px);
+  height: min(100%, 535px, 74dvh);
+  animation: teu-chat-open 0.2s ease-out;
+}
+.teu-chat-panel[data-expanded="true"] {
+  width: min(100%, 720px);
+  height: min(100%, 850px);
+}
+@keyframes teu-chat-call {
+  0%,
+  28%,
+  100% {
+    scale: 1;
+    opacity: 0;
+  }
+  6% {
+    scale: 1.04;
+    opacity: 0.9;
+  }
+  25% {
+    scale: 1.35;
+    opacity: 0;
+  }
+}
+@keyframes teu-chat-open {
+  from {
+    opacity: 0;
+    scale: 0.95;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
 /* The interactive demo starts paused and can be played explicitly. */
 @media (prefers-reduced-motion: reduce) {
   .game-link .folk-scene :is(.action, .actors) {

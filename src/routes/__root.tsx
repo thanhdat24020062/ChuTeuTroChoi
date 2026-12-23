@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { ChatDock } from "@/components/ChatDock";
 import { SiteNav } from "@/components/SiteNav";
 
 function NotFoundComponent() {
@@ -162,6 +163,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <SiteNav />
       <Outlet />
+      <ChatDock />
       <Toaster position="top-center" />
     </QueryClientProvider>
   );

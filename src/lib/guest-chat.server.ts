@@ -12,6 +12,7 @@ import { outdoorGuides } from "./outdoor-guides";
 export const guestRequest = z
   .object({
     guest: z.literal(true),
+    gameId: z.string().max(64).optional(),
     message: z.string().trim().min(1).max(800),
     history: z
       .array(
@@ -74,7 +75,7 @@ const rules: Record<string, string> = {
     "Em chọn chủ đề rồi chọn đáp án. Mỗi câu đúng được một điểm. Khi thi đấu, mỗi bên có 5 lượt. Em cũng có thể luyện một mình để đưa chú Tễu về sân đình.",
 };
 
-export function guideReply({ message, history }: z.infer<typeof guestRequest>) {
+export function guideReply({ message, history, gameId }: z.infer<typeof guestRequest>) {
   const question = normalizeName(message);
   const find = (text: string) =>
     FOLK_GAMES.find((g) => (" " + text + " ").includes(" " + normalizeName(g.name) + " "));
@@ -85,6 +86,9 @@ export function guideReply({ message, history }: z.infer<typeof guestRequest>) {
       : question.includes("cau do")
         ? find("cau do")
         : undefined) ??
+    (/goi y tro|choi gi|tro nao|tro khac|\d+ (?:ban|nguoi|phut|tuoi)/.test(question)
+      ? undefined
+      : FOLK_GAMES.find((g) => g.playPath && g.id === gameId)) ??
     (/may nguoi|bao nhieu|choi sao|the nao|bao lau|luat|cach choi/.test(question)
       ? history
           .slice()
@@ -101,6 +105,18 @@ export function guideReply({ message, history }: z.infer<typeof guestRequest>) {
         "Chào em! Chú có thể tra luật của các trò trong kho. Em thử hỏi “Ô ăn quan chơi thế nào?” hoặc “Kéo co cần mấy bạn?” nhé.")
     );
   const guide = outdoorGuides[game.id];
+  const scoring: Record<string, string> = {
+    "o-an-quan":
+      "Mỗi dân được 1 điểm, mỗi quan được 10 điểm. Ví dụ, ăn được 1 quan và 4 dân thì em có 14 điểm. Khi hết hai quan, cộng cả số dân còn ở hàng của mình để so điểm.",
+    "co-ganh":
+      "Điểm của em là số quân mang màu của em. Mỗi lần gánh hoặc chẹt, quân đổi màu sẽ được cộng cho em và trừ bên kia. Em thắng khi đối thủ hết quân hoặc hết đường đi.",
+    "cau-do": "Mỗi đáp án đúng được 1 điểm. Khi thi đấu, mỗi bên có 5 lượt. Bằng điểm thì hòa.",
+    "oan-tu-ti":
+      "Thắng một lượt được 1 điểm. Nếu hai bên ra giống nhau thì hòa và không bên nào được điểm. So điểm sau 6 lượt.",
+    "tap-tam-vong":
+      "Đoán trúng tay có viên sỏi được 1 điểm. Nếu đoán sai thì người giấu được 1 điểm. Sau 6 lượt, ai nhiều điểm hơn thắng.",
+  };
+  const score = /diem|tinh thang/.test(question) ? scoring[game.id] : undefined;
   return (
     source +
     game.name +
@@ -109,6 +125,6 @@ export function guideReply({ message, history }: z.infer<typeof guestRequest>) {
     " · " +
     durationLabel(game) +
     "\n\n" +
-    (rules[game.id] ?? guide?.slice(1).join(" ") ?? game.blurb)
+    (score ?? rules[game.id] ?? guide?.slice(1).join(" ") ?? game.blurb)
   );
 }

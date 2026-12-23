@@ -7,7 +7,8 @@ Cùng tìm hiểu 29 trò chơi dân gian Việt Nam qua tranh minh họa, hoạ
 - Chơi Ô ăn quan, Cờ gánh, Câu đố dân gian, Oẳn tù tì và Tập tầm vông ngay trên trình duyệt. Hai người chơi chung thiết bị hoặc một người đấu với máy.
 - Xem cách tổ chức 24 trò ngoài đời. Lọc theo nhóm tuổi, số người, địa điểm, vận động và dụng cụ. Tìm không dấu hoặc quay chọn trò trong nhóm phù hợp.
 - Mở sổ tay để xem sáu huy hiệu, các trò yêu thích và những trò vừa thử. Với Ô ăn quan và Cờ gánh, chọn độ khó, xem gợi ý, đi lại hoặc mở lại ván theo từng chế độ.
-- Hỏi Chú Tễu khi chưa đăng nhập. Nếu dịch vụ AI không sẵn sàng, chế độ khách có thể tra luật và gợi ý từ kho có sẵn. Thử hỏi “20 bạn trong lớp, 15 phút, không cần dụng cụ thì chơi gì?”
+- Chạm bong bóng Chú Tễu để hỏi ngay trong ván. Kéo bong bóng hoặc đầu cửa sổ để di chuyển, dùng phím mũi tên khi chọn bong bóng và nhấn Esc để thu gọn. Trên điện thoại, lúc chơi hãy tìm biểu tượng chat ở góc trên trái nếu chưa di chuyển. Mở thẻ “Hỏi chú Tễu” ở trang chủ để trò chuyện trên trang đầy đủ.
+- Chú Tễu nhận biết tên trò đang mở khi gửi câu hỏi. Vị trí bong bóng được lưu trên thiết bị. Hội thoại khách chỉ giữ trong bộ nhớ khi điều hướng trong ứng dụng và mất khi tải lại trang. Nếu dịch vụ AI không sẵn sàng, chế độ khách có thể tra luật và gợi ý từ kho có sẵn. Thử hỏi “20 bạn trong lớp, 15 phút, không cần dụng cụ thì chơi gì?”
 
 Sổ tay và ván đang chơi lưu trong `localStorage` của trình duyệt hiện tại. Người dùng chung trình duyệt sẽ thấy cùng dữ liệu. Xóa dữ liệu trang sẽ xóa các mục này.
 
